@@ -9,6 +9,7 @@ import '../../profile/buyer_profile.dart';
 import '../../profile/farmer_profile.dart';
 import '../../profile/wholesaler_profile.dart';
 import '../../kyc/wholesaler/screens/temporary_wholesaler_dashboard.dart';
+import '../../market/screens/marketplace_screen.dart';
 
 /// Roles a user can pick on the signup screen.
 enum UserRole { farmer, buyer, wholesaler, vet, logisticProvider }
@@ -96,65 +97,173 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         description: 'Welcome to Kissan',
       ),
       _SimplePage(
-        title: 'Market',
-        icon: Icons.storefront_outlined,
-        description: 'Explore agricultural products',
-      ),
-      _SimplePage(
-        title: 'Create',
-        icon: Icons.add_circle_outline,
-        description: 'Create a new post or listing',
-      ),
-      _SimplePage(
         title: 'Community',
         icon: Icons.people_outline,
         description: 'Connect with the Kissan community',
       ),
     ];
 
-    return SafeArea(child: pages[selectedIndex]);
+    // The Market tab shows the full Kisan Marketplace for every role.
+    if (selectedIndex == 1) {
+      return const MarketplaceScreen();
+    }
+
+    // Home (index 0) and Community (index 3) use simple placeholder pages.
+    return SafeArea(child: selectedIndex == 0 ? pages[0] : pages[1]);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: _buildBody(),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: _MarketBottomNav(
         selectedIndex: selectedIndex,
-        backgroundColor: Colors.white,
-        indicatorColor: const Color(0xFFDDF3E3),
         onDestinationSelected: (index) {
           setState(() {
             selectedIndex = index;
           });
         },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
+      ),
+    );
+  }
+}
+
+/// Bottom navigation bar with a central raised green "+" button.
+///
+/// Arrangement (matches the reference screenshot):
+///   Home · Market · [ + ] · Community · Profile
+class _MarketBottomNav extends StatelessWidget {
+  const _MarketBottomNav({
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+
+  static const _green = Color(0xFF15963F);
+  static const _muted = Color(0xFF7A8A80);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFE6ECE8))),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 64,
+          child: Row(
+            children: [
+              _NavItem(
+                icon: Icons.home_outlined,
+                selectedIcon: Icons.home_rounded,
+                label: 'Home',
+                selected: selectedIndex == 0,
+                onTap: () => onDestinationSelected(0),
+              ),
+              _NavItem(
+                icon: Icons.storefront_outlined,
+                selectedIcon: Icons.storefront_rounded,
+                label: 'Market',
+                selected: selectedIndex == 1,
+                onTap: () => onDestinationSelected(1),
+              ),
+              // Central green "+" button
+              _CenterAddButton(onTap: () => onDestinationSelected(2)),
+              _NavItem(
+                icon: Icons.people_outline_rounded,
+                selectedIcon: Icons.people_rounded,
+                label: 'Community',
+                selected: selectedIndex == 3,
+                onTap: () => onDestinationSelected(3),
+              ),
+              _NavItem(
+                icon: Icons.person_outline_rounded,
+                selectedIcon: Icons.person_rounded,
+                label: 'Profile',
+                selected: selectedIndex == 4,
+                onTap: () => onDestinationSelected(4),
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront),
-            label: 'Market',
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? _MarketBottomNav._green : _MarketBottomNav._muted;
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(selected ? selectedIcon : icon, color: color, size: 24),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                color: color,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CenterAddButton extends StatelessWidget {
+  const _CenterAddButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Center(
+        child: Transform.translate(
+          offset: const Offset(0, -14),
+          child: Material(
+            color: _MarketBottomNav._green,
+            shape: const CircleBorder(),
+            elevation: 6,
+            shadowColor: _MarketBottomNav._green.withValues(alpha: 0.5),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: const SizedBox(
+                width: 56,
+                height: 56,
+                child: Icon(Icons.add_rounded, color: Colors.white, size: 32),
+              ),
+            ),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.add_circle_outline),
-            selectedIcon: Icon(Icons.add_circle),
-            label: 'Create',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.people_outline),
-            selectedIcon: Icon(Icons.people),
-            label: 'Community',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-        ],
+        ),
       ),
     );
   }

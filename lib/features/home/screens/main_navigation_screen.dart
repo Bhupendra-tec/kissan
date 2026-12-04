@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 
 // Path: lib/features/home/screens/main_navigation_screen.dart
-import '../../kyc/buyer/screens/buyer_kyc_dashboard.dart';
+import 'package:kissan/features/buyer/screen/make_dashboard/buyer_dashboard.dart';
 import 'package:kissan/features/farmer/screen/make_dashboard/farmer_dashboard.dart';
 import '../../kyc/expert/screens/temporary_expert_dashboard.dart';
 import '../../experts/screens/vet_profile.dart' show VetProfilePage;
@@ -89,7 +89,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
     // Buyers get their dedicated KYC dashboard.
     if (selectedIndex == 0 && widget.userRole == UserRole.buyer) {
-      return const BuyerKYCDashboard();
+      return const BuyerDashboard();
     }
 
     if (selectedIndex == 0 && widget.userRole == UserRole.vet) {

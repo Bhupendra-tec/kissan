@@ -1,10 +1,42 @@
 // Path: lib/features/experts/screens/vet_profile.dart
 
 import 'package:flutter/material.dart';
+import '../../../shared/state/profile_avatar_store.dart';
 import '../../../shared/widgets/dark_profile_components.dart' as dark;
 
-class VetProfilePage extends StatelessWidget {
-  const VetProfilePage({super.key});
+class VetProfilePage extends StatefulWidget {
+  final String name;
+  const VetProfilePage({super.key, this.name = ''});
+
+  @override
+  State<VetProfilePage> createState() => _VetProfilePageState();
+}
+
+class _VetProfilePageState extends State<VetProfilePage> {
+  String? _avatarPath;
+
+  String get _displayName {
+    final n = widget.name.trim();
+    if (n.isEmpty) return 'Sameer Wagle';
+    return n[0].toUpperCase() + n.substring(1);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _avatarPath = ProfileAvatarStore.instance.avatarPath;
+    ProfileAvatarStore.instance.addListener(_onChange);
+  }
+
+  @override
+  void dispose() {
+    ProfileAvatarStore.instance.removeListener(_onChange);
+    super.dispose();
+  }
+
+  void _onChange() {
+    if (mounted) setState(() => _avatarPath = ProfileAvatarStore.instance.avatarPath);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -15,13 +47,15 @@ class VetProfilePage extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
-            dark.DarkBannerCard(
-              name: 'Dr.Sameer',
-              role: 'वरिष्ठ पशु चिकित्सक',
-              location: 'भरतपुर-१०, चितवन',
-              isVerified: true,
-              onEditPressed: () {},
-              stats: [
+             dark.DarkBannerCard(
+               avatarPath: _avatarPath,
+               name: 'Dr. $_displayName',
+               role: 'वरिष्ठ पशु चिकित्सक',
+               location: 'भरतपुर-१०, चितवन',
+               isVerified: true,
+               onEditPressed: () {},
+                onImagePicked: (path) => ProfileAvatarStore.instance.setAvatar(path),
+               stats: [
                 dark.StatItem(icon: Icons.workspace_premium, value: '12+ वर्ष', label: 'अनुभव'),
                 dark.StatItem(icon: Icons.forum_outlined, value: '१,८४०+', label: 'परामर्श'),
               ],

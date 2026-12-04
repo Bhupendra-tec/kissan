@@ -8,6 +8,7 @@ import '../../kyc/shared/widgets/kyc_header.dart';
 import '../../kyc/shared/widgets/kyc_metrics.dart';
 import '../models/logistics_session.dart';
 import 'logistics_kyc_screen.dart';
+import 'permanent_logistics_dashboard.dart';
 
 /// Home dashboard for the logistics provider.
 ///
@@ -48,7 +49,23 @@ class _LogisticsDashboardState extends State<LogisticsDashboard> {
     return session.kycStatus;
   }
 
-  void _toggleTestStatus(KYCVerificationStatus newStatus) {
+  Future<void> _toggleTestStatus(KYCVerificationStatus newStatus) async {
+    if (newStatus == KYCVerificationStatus.verified) {
+      // Verified -> show the full (permanent) logistics dashboard.
+      final result = await Navigator.push<KYCVerificationStatus?>(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const TransporterDashboardPage(),
+        ),
+      );
+      if (result != null && mounted) {
+        setState(() {
+          _status = result;
+        });
+      }
+      return;
+    }
+
     setState(() {
       _status = newStatus;
       // Also update session for demo purposes
@@ -104,7 +121,9 @@ class _LogisticsDashboardState extends State<LogisticsDashboard> {
     final user = session.user;
     final status = _status;
     final isVerified = status == KYCVerificationStatus.verified;
-    final name = (user?.name.isNotEmpty ?? false) ? user!.name : 'Logistics Partner';
+    final name = (user?.name.isNotEmpty ?? false)
+        ? _capitalizeFirst(user!.name)
+        : 'Logistics Partner';
     final initial = _initials(name);
 
     return Scaffold(
@@ -362,6 +381,11 @@ class _LogisticsDashboardState extends State<LogisticsDashboard> {
         ),
       ),
     );
+  }
+
+  String _capitalizeFirst(String value) {
+    if (value.isEmpty) return value;
+    return value[0].toUpperCase() + value.substring(1);
   }
 
   String _initials(String name) {

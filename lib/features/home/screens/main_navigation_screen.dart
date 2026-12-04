@@ -1,7 +1,7 @@
 
 import 'package:flutter/material.dart';
 
-// Path: lib/features/home/screens/main_navigation_screen.dart
+import '../../../shared/widgets/app_bottom_nav_bar.dart';
 import '../../kyc/buyer/screens/buyer_kyc_dashboard.dart';
 import '../../kyc/farmer/screens/farmer_kyc_dashboard.dart';
 import '../../kyc/expert/screens/temporary_expert_dashboard.dart';
@@ -38,8 +38,9 @@ class MainNavigationScreen extends StatefulWidget {
   /// Optional, so existing calls like `const MainNavigationScreen()`
   /// (e.g. from the Google sign-in screen) still compile.
   final UserRole? userRole;
+  final String? userName;
 
-  const MainNavigationScreen({super.key, this.userRole});
+  const MainNavigationScreen({super.key, this.userRole, this.userName});
 
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
@@ -60,8 +61,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   Widget _buildProfilePage() {
     switch (widget.userRole) {
-      case UserRole.vet:
-        return const VetProfilePage();
+       case UserRole.vet:
+         return VetProfilePage(name: widget.userName ?? '');
       case UserRole.logisticProvider:
         return const DriverProfilePage();
       case UserRole.wholesaler:
@@ -94,7 +95,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     }
 
     if (selectedIndex == 0 && widget.userRole == UserRole.vet) {
-      return const TemporaryExpertDashboard();
+      return TemporaryExpertDashboard(name: widget.userName ?? 'Dr. Sameer Wagle');
     }
 
     // Wholesalers get a dedicated dashboard on the Home tab.
@@ -133,154 +134,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: _buildBody(),
-      bottomNavigationBar: _MarketBottomNav(
-        selectedIndex: selectedIndex,
+      bottomNavigationBar: AppBottomNavBar(
+        currentIndex: selectedIndex,
         onDestinationSelected: (index) {
           setState(() {
             selectedIndex = index;
           });
         },
-      ),
-    );
-  }
-}
-
-/// Bottom navigation bar with a central raised green "+" button.
-///
-/// Arrangement (matches the reference screenshot):
-///   Home · Market · [ + ] · Community · Profile
-class _MarketBottomNav extends StatelessWidget {
-  const _MarketBottomNav({
-    required this.selectedIndex,
-    required this.onDestinationSelected,
-  });
-
-  final int selectedIndex;
-  final ValueChanged<int> onDestinationSelected;
-
-  static const _green = Color(0xFF15963F);
-  static const _muted = Color(0xFF7A8A80);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFE6ECE8))),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 64,
-          child: Row(
-            children: [
-              _NavItem(
-                icon: Icons.home_outlined,
-                selectedIcon: Icons.home_rounded,
-                label: 'Home',
-                selected: selectedIndex == 0,
-                onTap: () => onDestinationSelected(0),
-              ),
-              _NavItem(
-                icon: Icons.storefront_outlined,
-                selectedIcon: Icons.storefront_rounded,
-                label: 'Market',
-                selected: selectedIndex == 1,
-                onTap: () => onDestinationSelected(1),
-              ),
-              // Central green "+" button
-              _CenterAddButton(onTap: () => onDestinationSelected(2)),
-              _NavItem(
-                icon: Icons.people_outline_rounded,
-                selectedIcon: Icons.people_rounded,
-                label: 'Community',
-                selected: selectedIndex == 3,
-                onTap: () => onDestinationSelected(3),
-              ),
-              _NavItem(
-                icon: Icons.person_outline_rounded,
-                selectedIcon: Icons.person_rounded,
-                label: 'Profile',
-                selected: selectedIndex == 4,
-                onTap: () => onDestinationSelected(4),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({
-    required this.icon,
-    required this.selectedIcon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final IconData selectedIcon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = selected ? _MarketBottomNav._green : _MarketBottomNav._muted;
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(selected ? selectedIcon : icon, color: color, size: 24),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                color: color,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CenterAddButton extends StatelessWidget {
-  const _CenterAddButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Center(
-        child: Transform.translate(
-          offset: const Offset(0, -14),
-          child: Material(
-            color: _MarketBottomNav._green,
-            shape: const CircleBorder(),
-            elevation: 6,
-            shadowColor: _MarketBottomNav._green.withValues(alpha: 0.5),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onTap,
-              child: const SizedBox(
-                width: 56,
-                height: 56,
-                child: Icon(Icons.add_rounded, color: Colors.white, size: 32),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

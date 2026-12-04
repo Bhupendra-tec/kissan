@@ -10,7 +10,7 @@ import '../../logistics/screens/logistics_dashboard.dart' show LogisticsDashboar
 import '../../profile/buyer_profile.dart';
 import '../../profile/farmer_profile.dart';
 import '../../profile/wholesaler_profile.dart';
-import '../../kyc/wholesaler/screens/temporary_wholesaler_dashboard.dart';
+import '../../wholesaler_dashboard/screens/wholesaler_dashboard_screen.dart';
 import '../../market/screens/marketplace_screen.dart';
 
 /// Roles a user can pick on the signup screen.
@@ -83,28 +83,24 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       return _hasCustomProfile ? profile : SafeArea(child: profile);
     }
 
-    // Farmers get their dedicated KYC dashboard.
-    if (selectedIndex == 0 && widget.userRole == UserRole.farmer) {
-      return const FarmerDashboard();
+    // Role-specific home dashboards (index 0).
+    if (selectedIndex == 0) {
+      if (widget.userRole == UserRole.farmer) {
+        return const FarmerDashboard();
+      } else if (widget.userRole == UserRole.buyer) {
+        return const BuyerDashboard();
+      } else if (widget.userRole == UserRole.wholesaler) {
+        return const WholesalerDashboardScreen();
+      } else if (widget.userRole == UserRole.vet) {
+        return TemporaryExpertDashboard(name: widget.userName ?? 'Dr. Sameer Wagle');
+      } else if (widget.userRole == UserRole.logisticProvider) {
+        return const LogisticsDashboard();
+      }
     }
 
-    // Buyers get their dedicated KYC dashboard.
-    if (selectedIndex == 0 && widget.userRole == UserRole.buyer) {
-      return const BuyerDashboard();
-    }
-
-    if (selectedIndex == 0 && widget.userRole == UserRole.vet) {
-      return TemporaryExpertDashboard(name: widget.userName ?? 'Dr. Sameer Wagle');
-    }
-
-    // Wholesalers get a dedicated dashboard on the Home tab.
-    if (selectedIndex == 0 && widget.userRole == UserRole.wholesaler) {
-      return const TemporaryWholesalerDashboard();
-    }
-
-    // Logistics providers get a dedicated dashboard on the Home tab.
-    if (widget.userRole == UserRole.logisticProvider && selectedIndex == 0) {
-      return const LogisticsDashboard();
+    // The Market tab shows the full Kisan Marketplace for every role.
+    if (selectedIndex == 1) {
+      return const MarketplaceScreen();
     }
 
     const pages = <Widget>[
@@ -119,11 +115,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         description: 'Connect with the Kissan community',
       ),
     ];
-
-    // The Market tab shows the full Kisan Marketplace for every role.
-    if (selectedIndex == 1) {
-      return const MarketplaceScreen();
-    }
 
     // Home (index 0) and Community (index 3) use simple placeholder pages.
     return SafeArea(child: selectedIndex == 0 ? pages[0] : pages[1]);

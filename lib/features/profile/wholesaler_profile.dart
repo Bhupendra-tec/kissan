@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../shared/models/user_profile_model.dart';
 import '../../shared/widgets/dark_profile_components.dart';
+import '../kyc/wholesaler/screens/wholesaler_kyc_screen.dart';
 
 /// Wholesaler Profile Screen using reusable components from dark_profile_components.dart & user_profile_model.dart
 class WholesalerProfilePage extends StatefulWidget {
@@ -447,6 +448,28 @@ class _WholesalerProfilePageState extends State<WholesalerProfilePage> {
                       label: 'Account Created',
                       value: _profile.accountCreated,
                       hasDivider: false,
+                    ),
+                    const SizedBox(height: 16),
+                    // KYC Verification Link
+                    Container(
+                      margin: const EdgeInsets.only(top: 8),
+                      decoration: BoxDecoration(
+                        color: DarkProfileTheme.cardDark,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: DarkProfileTheme.primaryGreen.withValues(alpha: 0.3)),
+                      ),
+                      child: ListTile(
+                        leading: const Icon(Icons.verified_user_outlined, color: DarkProfileTheme.primaryGreen),
+                        title: const Text('KYC Verification', style: TextStyle(color: DarkProfileTheme.textWhite, fontWeight: FontWeight.bold)),
+                        subtitle: const Text('Verify Mandi credentials', style: TextStyle(color: DarkProfileTheme.textMuted, fontSize: 12)),
+                        trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: DarkProfileTheme.textMuted),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (context) => const WholesalerKYCScreen()),
+                          );
+                        },
+                      ),
                     ),
                   ],
                 ),

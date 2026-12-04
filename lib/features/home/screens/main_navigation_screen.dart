@@ -1,7 +1,6 @@
-
 import 'package:flutter/material.dart';
 
-// Path: lib/features/home/screens/main_navigation_screen.dart
+import '../../../shared/widgets/app_bottom_nav_bar.dart';
 import 'package:kissan/features/buyer/screen/make_dashboard/buyer_dashboard.dart';
 import 'package:kissan/features/farmer/screen/make_dashboard/farmer_dashboard.dart';
 import '../../kyc/expert/screens/temporary_expert_dashboard.dart';
@@ -12,6 +11,7 @@ import '../../profile/buyer_profile.dart';
 import '../../profile/farmer_profile.dart';
 import '../../profile/wholesaler_profile.dart';
 import '../../kyc/wholesaler/screens/temporary_wholesaler_dashboard.dart';
+import '../../market/screens/marketplace_screen.dart';
 
 /// Roles a user can pick on the signup screen.
 enum UserRole { farmer, buyer, wholesaler, vet, logisticProvider }
@@ -37,8 +37,9 @@ class MainNavigationScreen extends StatefulWidget {
   /// Optional, so existing calls like `const MainNavigationScreen()`
   /// (e.g. from the Google sign-in screen) still compile.
   final UserRole? userRole;
+  final String? userName;
 
-  const MainNavigationScreen({super.key, this.userRole});
+  const MainNavigationScreen({super.key, this.userRole, this.userName});
 
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
@@ -60,7 +61,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   Widget _buildProfilePage() {
     switch (widget.userRole) {
       case UserRole.vet:
-        return const VetProfilePage();
+        return VetProfilePage(name: widget.userName ?? '');
       case UserRole.logisticProvider:
         return const DriverProfilePage();
       case UserRole.wholesaler:
@@ -93,7 +94,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     }
 
     if (selectedIndex == 0 && widget.userRole == UserRole.vet) {
-      return const TemporaryExpertDashboard();
+      return TemporaryExpertDashboard(name: widget.userName ?? 'Dr. Sameer Wagle');
     }
 
     // Wholesalers get a dedicated dashboard on the Home tab.
@@ -113,65 +114,32 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         description: 'Welcome to Kissan',
       ),
       _SimplePage(
-        title: 'Market',
-        icon: Icons.storefront_outlined,
-        description: 'Explore agricultural products',
-      ),
-      _SimplePage(
-        title: 'Create',
-        icon: Icons.add_circle_outline,
-        description: 'Create a new post or listing',
-      ),
-      _SimplePage(
         title: 'Community',
         icon: Icons.people_outline,
         description: 'Connect with the Kissan community',
       ),
     ];
 
-    return SafeArea(child: pages[selectedIndex]);
+    // The Market tab shows the full Kisan Marketplace for every role.
+    if (selectedIndex == 1) {
+      return const MarketplaceScreen();
+    }
+
+    // Home (index 0) and Community (index 3) use simple placeholder pages.
+    return SafeArea(child: selectedIndex == 0 ? pages[0] : pages[1]);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: _buildBody(),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: selectedIndex,
-        backgroundColor: Colors.white,
-        indicatorColor: const Color(0xFFDDF3E3),
+      bottomNavigationBar: AppBottomNavBar(
+        currentIndex: selectedIndex,
         onDestinationSelected: (index) {
           setState(() {
             selectedIndex = index;
           });
         },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront),
-            label: 'Market',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.add_circle_outline),
-            selectedIcon: Icon(Icons.add_circle),
-            label: 'Create',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.people_outline),
-            selectedIcon: Icon(Icons.people),
-            label: 'Community',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-        ],
       ),
     );
   }

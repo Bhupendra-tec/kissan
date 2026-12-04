@@ -6,15 +6,23 @@ import '../../shared/widgets/kyc_dialog.dart';
 import '../../shared/widgets/kyc_header.dart';
 import '../../shared/widgets/kyc_metrics.dart';
 import 'expert_kyc_screen.dart';
+import 'permanent_expert_dashboard.dart';
 
 /// Temporary Expert Dashboard UI demonstrating KYC Verification Flow for Vet/Doctor.
 class TemporaryExpertDashboard extends StatefulWidget {
   final KYCVerificationStatus initialStatus;
+  final String name;
 
   const TemporaryExpertDashboard({
     super.key,
     this.initialStatus = KYCVerificationStatus.unverified,
+    this.name = 'Dr. Sameer Wagle',
   });
+
+  static String capitalizeFirst(String value) {
+    if (value.isEmpty) return value;
+    return value[0].toUpperCase() + value.substring(1);
+  }
 
   @override
   State<TemporaryExpertDashboard> createState() =>
@@ -69,23 +77,36 @@ class _TemporaryExpertDashboardState
     }
   }
 
-  void _toggleTestStatus(KYCVerificationStatus newStatus) {
-    setState(() {
-      _status = newStatus;
-    });
-
+  Future<void> _toggleTestStatus(KYCVerificationStatus newStatus) async {
     if (newStatus == KYCVerificationStatus.verified) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Expert KYC Verified! Full consultation features unlocked.'),
-          backgroundColor: Color(0xFF10B981),
+      final result = await Navigator.push<KYCVerificationStatus?>(
+        context,
+        MaterialPageRoute(
+          builder: (context) => ExpertDashboardPage(
+            name: widget.name,
+            currentStatus: KYCVerificationStatus.verified,
+          ),
         ),
       );
+      if (result != null && mounted) {
+        setState(() {
+          _status = result;
+        });
+      }
+    } else {
+      setState(() {
+        _status = newStatus;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final displayName = TemporaryExpertDashboard.capitalizeFirst(
+      widget.name.trim().isEmpty ? 'Dr. Sameer Wagle' : widget.name.trim(),
+    );
+    final initial = displayName.isNotEmpty ? displayName[0] : '';
+
     return Scaffold(
       backgroundColor: KYCDashboardTheme.lightBg,
       body: SafeArea(
@@ -117,10 +138,10 @@ class _TemporaryExpertDashboardState
 
             // 1. TOP HEADER BANNER (Expert Specific Info)
             KYCHeaderBanner(
-              name: 'Dr. Sameer Wagle',
+              name: displayName,
               role: 'Senior Veterinary Surgeon',
               location: 'Bharatpur-10, Chitwan',
-              initial: 'S',
+              initial: initial,
               status: _status,
               onStatusBadgeTap: () {
                 if (_status == KYCVerificationStatus.unverified) {
@@ -191,8 +212,8 @@ class _TemporaryExpertDashboardState
                       ),
                     ),
                     const SizedBox(height: 12),
-                    const KYCAccountInfoCard(
-                      name: 'Dr. Sameer Wagle',
+                    KYCAccountInfoCard(
+                      name: displayName,
                       role: 'Senior Veterinary Surgeon',
                       address: 'Bharatpur-10, Chitwan',
                       phone: '9841238910',

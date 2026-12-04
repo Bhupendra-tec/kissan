@@ -145,10 +145,13 @@ class _SignupScreenState extends State<SignupScreen> {
 
                 // Pass the chosen role so the Profile tab can show
                 // the vet profile or the driver profile.
-                Navigator.pushAndRemoveUntil(
+                 Navigator.pushAndRemoveUntil(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => MainNavigationScreen(userRole: role),
+                    builder: (_) => MainNavigationScreen(
+                      userRole: role,
+                      userName: _nameCtrl.text.trim(),
+                    ),
                   ),
                       (route) => false,
                 );

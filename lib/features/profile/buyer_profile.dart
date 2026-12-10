@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../authentication/presentation/providers/auth_provider.dart';
+import '../authentication/screens/change_password_screen.dart';
 import '../../shared/models/user_profile_model.dart';
 import '../../shared/widgets/dark_profile_components.dart';
 
@@ -348,10 +351,26 @@ class _BuyerProfilePageState extends State<BuyerProfilePage> {
                         ],
                       ),
                       IconButton(
-                        onPressed: () {},
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (context) => const ChangePasswordScreen()),
+                          );
+                        },
                         icon: const Icon(
-                          Icons.settings_outlined,
-                          color: DarkProfileTheme.textWhite,
+                          Icons.lock_outline,
+                          color: Colors.blueGrey,
+                          size: 24,
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () async {
+                           final auth = Provider.of<AuthProvider>(context, listen: false);
+                           await auth.logout();
+                        },
+                        icon: const Icon(
+                          Icons.logout,
+                          color: Colors.redAccent,
                           size: 24,
                         ),
                       ),

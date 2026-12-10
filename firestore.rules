@@ -1,0 +1,44 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Function to check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Function to check if the user is accessing their own document
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // ==========================================
+    // USERS COLLECTION
+    // ==========================================
+    match /users/{userId} {
+
+      // Anyone authenticated can read basic profile data (useful for community/expert features)
+      allow read: if isAuthenticated();
+
+      // Only the user themselves can create their profile (handled securely on signup/login)
+      allow create: if isOwner(userId)
+                    && request.resource.data.keys().hasAll(['uid', 'email', 'authProvider'])
+                    && request.resource.data.uid == userId; // Prevent UID spoofing
+
+      // Only the owner can update their profile.
+      allow update: if isOwner(userId)
+                    // Restrict them from elevating their own account status or KYC manually
+                    && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['accountStatus', 'kycStatus']))
+                    // Prevent changing UID
+                    && request.resource.data.uid == resource.data.uid;
+
+      allow delete: if false; // Deletion should ideally be handled via Cloud Functions to clean up associated records
+    }
+
+    // By default deny all other access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

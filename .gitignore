@@ -31,4 +31,7 @@ doc/api/
 *.js.deps
 *.js.map
 
-\n# Firebase configurations\nandroid/app/google-services.json\nios/Runner/GoogleService-Info.plist\nlib/firebase_options.dart
+# Firebase configurations
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+lib/firebase_options.dart

@@ -1,15 +1,33 @@
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../presentation/providers/auth_provider.dart';
 import 'signup_screen.dart';
-import 'google_signin_screen.dart';
-import '../../home/screens/main_navigation_screen.dart';
+import 'forgot_password_screen.dart';
 import '../widgets/auth_widgets.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
   @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _emailCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _emailCtrl.dispose();
+    _passwordCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final auth = Provider.of<AuthProvider>(context);
+
     return AuthBackground(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -24,16 +42,18 @@ class LoginScreen extends StatelessWidget {
 
           const SizedBox(height: 30),
 
-          const AuthTextField(
+          AuthTextField(
             hint: 'Email',
             keyboardType: TextInputType.emailAddress,
+            controller: _emailCtrl,
           ),
 
           const SizedBox(height: 18),
 
-          const AuthTextField(
+          AuthTextField(
             hint: 'Password',
             obscureText: true,
+            controller: _passwordCtrl,
           ),
 
           const SizedBox(height: 22),
@@ -42,14 +62,25 @@ class LoginScreen extends StatelessWidget {
             width: double.infinity,
             height: 60,
             child: ElevatedButton(
-              onPressed: () {
-                Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const MainNavigationScreen(),
-                  ),
-                      (route) => false,
-                );
+              onPressed: auth.isLoading ? null : () async {
+                final email = _emailCtrl.text.trim();
+                final password = _passwordCtrl.text.trim();
+                
+                if (email.isEmpty || password.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Please fill all fields')),
+                  );
+                  return;
+                }
+
+                final success = await auth.login(email, password);
+                if (success && context.mounted) {
+                  Navigator.pop(context); // Pop back to auth wrapper
+                } else if (context.mounted && auth.errorMessage != null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(auth.errorMessage!)),
+                  );
+                }
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF0798F5),
@@ -58,10 +89,12 @@ class LoginScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              child: const Text(
-                'Login',
-                style: TextStyle(fontSize: 19),
-              ),
+              child: auth.isLoading 
+                  ? const CircularProgressIndicator(color: Colors.white)
+                  : const Text(
+                      'Login',
+                      style: TextStyle(fontSize: 19),
+                    ),
             ),
           ),
 
@@ -69,12 +102,9 @@ class LoginScreen extends StatelessWidget {
 
           TextButton(
             onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Password recovery will be added later.',
-                  ),
-                ),
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()),
               );
             },
             child: const Text(
@@ -94,13 +124,16 @@ class LoginScreen extends StatelessWidget {
 
           GoogleAuthButton(
             text: 'Continue with Google',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const GoogleSignInScreen(),
-                ),
-              );
+            onPressed: auth.isLoading ? null : () {
+              auth.signInWithGoogle().then((success) {
+                if (success && context.mounted) {
+                  Navigator.pop(context);
+                } else if (context.mounted && auth.errorMessage != null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(auth.errorMessage!)),
+                  );
+                }
+              });
             },
           ),
 

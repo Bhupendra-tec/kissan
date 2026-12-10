@@ -1,9 +1,9 @@
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../presentation/providers/auth_provider.dart';
 import 'login_screen.dart';
-import 'google_signin_screen.dart';
 import '../../home/screens/main_navigation_screen.dart';
-import '../../logistics/models/logistics_session.dart';
 import '../widgets/auth_widgets.dart';
 
 class SignupScreen extends StatefulWidget {
@@ -33,6 +33,8 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = Provider.of<AuthProvider>(context);
+    
     return AuthBackground(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -117,44 +119,37 @@ class _SignupScreenState extends State<SignupScreen> {
             width: double.infinity,
             height: 60,
             child: ElevatedButton(
-              onPressed: () {
+              onPressed: auth.isLoading ? null : () async {
                 final role = selectedRole;
+                final name = _nameCtrl.text.trim();
+                final email = _emailCtrl.text.trim();
+                final password = _passwordCtrl.text.trim();
+                final address = _addressCtrl.text.trim();
 
-                if (role == null) {
+                if (role == null || name.isEmpty || email.isEmpty || password.isEmpty) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Please select your role.'),
+                      content: Text('Please fill all required fields and select a role.'),
                     ),
                   );
                   return;
                 }
 
-                // Start an in-memory logistics session (no backend) so the
-                // dashboard/profile can show the signed-up user's info.
-                if (role == UserRole.logisticProvider) {
-                  LogisticsSession.instance.start(
-                    LogisticsUser.initial(
-                      name: _nameCtrl.text.trim().isEmpty
-                          ? 'Logistics Partner'
-                          : _nameCtrl.text.trim(),
-                      role: role.label,
-                      address: _addressCtrl.text.trim(),
-                    ),
+                final success = await auth.register(
+                  fullName: name,
+                  email: email,
+                  password: password,
+                  role: role,
+                  address: address,
+                );
+
+                if (success && context.mounted) {
+                  Navigator.pop(context); // Pop back to auth wrapper
+                } else if (context.mounted && auth.errorMessage != null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(auth.errorMessage!)),
                   );
                 }
-
-                // Pass the chosen role so the Profile tab can show
-                // the vet profile or the driver profile.
-                 Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => MainNavigationScreen(
-                      userRole: role,
-                      userName: _nameCtrl.text.trim(),
-                    ),
-                  ),
-                      (route) => false,
-                );
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF0798F5),
@@ -163,10 +158,12 @@ class _SignupScreenState extends State<SignupScreen> {
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              child: const Text(
-                'Sign up',
-                style: TextStyle(fontSize: 19),
-              ),
+              child: auth.isLoading
+                  ? const CircularProgressIndicator(color: Colors.white)
+                  : const Text(
+                      'Sign up',
+                      style: TextStyle(fontSize: 19),
+                    ),
             ),
           ),
 
@@ -178,13 +175,16 @@ class _SignupScreenState extends State<SignupScreen> {
 
           GoogleAuthButton(
             text: 'Sign Up with Google',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const GoogleSignInScreen(),
-                ),
-              );
+            onPressed: auth.isLoading ? null : () {
+              auth.signInWithGoogle().then((success) {
+                if (success && context.mounted) {
+                  Navigator.pop(context); // back to wrapper
+                } else if (context.mounted && auth.errorMessage != null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(auth.errorMessage!)),
+                  );
+                }
+              });
             },
           ),
 

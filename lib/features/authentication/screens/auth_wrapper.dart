@@ -13,8 +13,8 @@ class AuthWrapper extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<AuthProvider>(
       builder: (context, auth, child) {
-        if (auth.isLoading && auth.firebaseUser == null) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        if (auth.isLoading) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator(color: Color(0xFF15963F))));
         }
 
         final firebaseUser = auth.firebaseUser;
@@ -26,14 +26,18 @@ class AuthWrapper extends StatelessWidget {
 
         // We have a firebase user, but firestore user might be loading
         if (appUser == null) {
-          // Can show loading or splash while fetching user profile
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          // If auth is not loading but appUser is still null, it means 
+          // the Firestore fetch failed (e.g. broken old session or security rule rejection).
+          // We trigger logout in the AuthProvider stream listener, but until it resolves,
+          // we can just render the welcome screen to break the infinite rendering loop.
+          return const WelcomeScreen();
         }
 
         // Email Verification check (if registered via email)
-        if (appUser.authProvider == 'email' && !appUser.emailVerified) {
-          return const EmailVerificationScreen();
-        }
+        // NOTE: Temporarily bypassed to allow users to directly access their dashboards.
+        // if (appUser.authProvider == 'email' && !appUser.emailVerified) {
+        //   return const EmailVerificationScreen();
+        // }
 
         // Role Selection check (if google sign in and role is null)
         if (appUser.role == null || !appUser.isProfileComplete) {

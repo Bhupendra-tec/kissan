@@ -10,7 +10,7 @@ class AuthProvider extends ChangeNotifier {
 
   User? _firebaseUser;
   AppUserModel? _appUser;
-  bool _isLoading = false;
+  bool _isLoading = true;
   String? _errorMessage;
 
   AuthProvider({AuthRepository? authRepository})
@@ -27,11 +27,22 @@ class AuthProvider extends ChangeNotifier {
     _authRepository.authStateChanges.listen((User? user) async {
       _firebaseUser = user;
       if (user != null) {
-        await _fetchAppUser(user.uid);
+        _isLoading = true;
+        notifyListeners();
+        try {
+          await _fetchAppUser(user.uid);
+          // Removed the automatic logout here because it conflicts with the registration 
+          // flow (where the stream fires before the Firestore document is fully created).
+        } finally {
+          _isLoading = false;
+          notifyListeners();
+        }
       } else {
         _appUser = null;
+        _firebaseUser = null;
+        _isLoading = false;
+        notifyListeners();
       }
-      notifyListeners();
     });
   }
 
@@ -81,6 +92,12 @@ class AuthProvider extends ChangeNotifier {
       // Optionally send email verification here
       await _authRepository.sendEmailVerification();
 
+      // We need to re-fetch the user profile right after registration
+      // because the _init() listener might have fired too early before the doc was created.
+      if (_firebaseUser != null) {
+        await _fetchAppUser(_firebaseUser!.uid);
+      }
+
       _setLoading(false);
       return true;
     } catch (e) {
@@ -95,7 +112,16 @@ class AuthProvider extends ChangeNotifier {
     clearError();
     try {
       await _authRepository.loginWithEmailAndPassword(email, password);
-      // _fetchAppUser is called via the stream listener, but we can wait for it here if needed
+      
+      // We must explicitly fetch the user again, because the 'self-heal' mechanism 
+      // in loginWithEmailAndPassword might have just created the Firestore document,
+      // and the stream listener would have missed it.
+      if (_firebaseUser != null) {
+        await _fetchAppUser(_firebaseUser!.uid);
+      } else if (FirebaseAuth.instance.currentUser != null) {
+        await _fetchAppUser(FirebaseAuth.instance.currentUser!.uid);
+      }
+
       _setLoading(false);
       return true;
     } catch (e) {

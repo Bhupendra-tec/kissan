@@ -86,11 +86,29 @@ class AuthRepositoryImpl implements AuthRepository {
         password: password,
       );
 
-      // Update last login
-      if (userCredential.user != null) {
-        await _firestore.collection('users').doc(userCredential.user!.uid).update({
-          'lastLoginAt': FieldValue.serverTimestamp(),
-        });
+      final user = userCredential.user;
+      if (user != null) {
+        final existingProfile = await getUserProfile(user.uid);
+        if (existingProfile == null) {
+          // Self-heal: If user has Firebase Auth but no Firestore doc (e.g. permission denied earlier)
+          final userModel = AppUserModel(
+            uid: user.uid,
+            fullName: user.displayName ?? 'Kissan User',
+            email: user.email ?? email,
+            role: null, // Force role selection
+            authProvider: 'email',
+            emailVerified: user.emailVerified,
+            isProfileComplete: false,
+            accountStatus: 'active',
+            kycStatus: 'not_submitted',
+          );
+          await _firestore.collection('users').doc(user.uid).set(userModel.toMap());
+        } else {
+          // Update last login
+          await _firestore.collection('users').doc(user.uid).update({
+            'lastLoginAt': FieldValue.serverTimestamp(),
+          });
+        }
       }
 
       return userCredential;

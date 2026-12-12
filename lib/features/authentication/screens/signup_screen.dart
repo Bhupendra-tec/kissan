@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../presentation/providers/auth_provider.dart';
@@ -143,9 +142,28 @@ class _SignupScreenState extends State<SignupScreen> {
                   address: address,
                 );
 
-                if (success && context.mounted) {
-                  Navigator.pop(context); // Pop back to auth wrapper
-                } else if (context.mounted && auth.errorMessage != null) {
+                if (!context.mounted) return;
+
+                if (success) {
+                  // Sign out immediately so user must log in manually after registration
+                  await auth.logout();
+
+                  if (!context.mounted) return;
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Registration successful! Please log in with your credentials.'),
+                      backgroundColor: Color(0xFF15963F),
+                      duration: Duration(seconds: 4),
+                    ),
+                  );
+
+                  // Navigate to LoginScreen
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  );
+                } else if (auth.errorMessage != null) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(auth.errorMessage!)),
                   );
@@ -177,9 +195,13 @@ class _SignupScreenState extends State<SignupScreen> {
             text: 'Sign Up with Google',
             onPressed: auth.isLoading ? null : () {
               auth.signInWithGoogle().then((success) {
-                if (success && context.mounted) {
-                  Navigator.pop(context); // back to wrapper
-                } else if (context.mounted && auth.errorMessage != null) {
+                if (!context.mounted) return;
+                if (success) {
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  );
+                } else if (auth.errorMessage != null) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(auth.errorMessage!)),
                   );
@@ -212,18 +234,6 @@ class _SignupOrDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
-      children: [
-        Expanded(child: Divider(color: Colors.black, thickness: 1)),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 15),
-          child: Text(
-            'or',
-            style: TextStyle(fontSize: 19),
-          ),
-        ),
-        Expanded(child: Divider(color: Colors.black, thickness: 1)),
-      ],
-    );
+    return const Text('or');
   }
 }

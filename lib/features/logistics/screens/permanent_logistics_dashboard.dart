@@ -3,11 +3,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../../shared/state/profile_avatar_store.dart';
-import '../../../shared/widgets/app_bottom_nav_bar.dart';
 import '../../kyc/shared/theme/kyc_theme.dart';
-import '../../market/screens/marketplace_screen.dart';
+import '../../kyc/shared/widgets/kyc_alert_banner.dart';
+import '../../kyc/shared/widgets/kyc_dialog.dart';
 import '../models/logistics_session.dart';
-import 'driver_profile.dart';
+import 'logistics_kyc_screen.dart';
 
 class _C {
   static const bg = Color(0xFFF5F8F6);
@@ -34,9 +34,9 @@ class TransporterDashboardPage extends StatefulWidget {
 }
 
 class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
-  int _selectedIndex = 0;
   bool _online = true;
   late KYCVerificationStatus _status;
+  bool _prompted = false;
 
   /// Name entered on the signup/login page, first letter capitalised.
   String get _displayName {
@@ -48,26 +48,132 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
   @override
   void initState() {
     super.initState();
-    _status = KYCVerificationStatus.verified;
+    _status = LogisticsSession.instance.kycStatus;
+    LogisticsSession.instance.addListener(_onChange);
     ProfileAvatarStore.instance.addListener(_onChange);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybePromptKyc());
   }
 
   @override
   void dispose() {
+    LogisticsSession.instance.removeListener(_onChange);
     ProfileAvatarStore.instance.removeListener(_onChange);
     super.dispose();
   }
 
   void _onChange() {
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {
+        _status = LogisticsSession.instance.kycStatus;
+      });
+    }
   }
 
-  void _onStatusTap(KYCVerificationStatus target) {
-    if (target == KYCVerificationStatus.verified) {
-      setState(() => _status = target);
-    } else {
-      Navigator.pop(context, target);
+  void _maybePromptKyc() {
+    if (_prompted) return;
+    _prompted = true;
+    final session = LogisticsSession.instance;
+    if (session.isLoggedIn && session.kycStatus == KYCVerificationStatus.unverified) {
+      _showKycPromptDialog();
     }
+  }
+
+  void _showKycPromptDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return KYCVerificationDialog(
+          onLater: () => Navigator.pop(context),
+          onClickHere: () {
+            Navigator.pop(context);
+            _openKyc();
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _openKyc() async {
+    final result = await Navigator.push<KYCVerificationStatus?>(
+      context,
+      MaterialPageRoute(builder: (_) => const LogisticsKycScreen()),
+    );
+    if (result != null && mounted) {
+      setState(() {
+        _status = result;
+        if (LogisticsSession.instance.user != null) {
+          LogisticsSession.instance.update(
+            LogisticsSession.instance.user!.copyWith(kycStatus: result),
+          );
+        }
+      });
+    }
+  }
+
+  void _onStatusTap(KYCVerificationStatus targetStatus) {
+    setState(() {
+      _status = targetStatus;
+      if (LogisticsSession.instance.user != null) {
+        LogisticsSession.instance.update(
+          LogisticsSession.instance.user!.copyWith(
+            kycStatus: targetStatus,
+            kycFilled: targetStatus == KYCVerificationStatus.verified,
+          ),
+        );
+      }
+    });
+
+    if (targetStatus == KYCVerificationStatus.verified) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Logistics KYC verified successfully! All features unlocked.'),
+          backgroundColor: Color(0xFF10B981),
+        ),
+      );
+    }
+  }
+
+  void _showRestrictedActionDialog() {
+    final isSubmitted = _status == KYCVerificationStatus.submitted;
+    final message = isSubmitted
+        ? 'Your KYC verification is currently under review. This feature will become available after approval.'
+        : 'Complete your KYC verification to access this feature.';
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            const Icon(Icons.lock_outline, color: Colors.orange, size: 24),
+            const SizedBox(width: 8),
+            const Text('Feature Locked'),
+          ],
+        ),
+        content: Text(
+          message,
+          style: const TextStyle(fontSize: 14, color: Colors.black87),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _openKyc();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF0F7D3A),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Complete KYC'),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildStatusBar() {
@@ -77,7 +183,7 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
       child: Row(
         children: [
           const Text(
-            'Logistics KYC:',
+            'Logistics KYC Mode:',
             style: TextStyle(
               color: Colors.white,
               fontSize: 11,
@@ -119,25 +225,12 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isVerified = _status == KYCVerificationStatus.verified;
+
     return Scaffold(
       backgroundColor: _C.bg,
-      // Reusable component: index 0 = Home
-      bottomNavigationBar: AppBottomNavBar(
-        currentIndex: _selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() => _selectedIndex = index);
-        },
-      ),
       body: SafeArea(
-        child: _buildBody(),
-      ),
-    );
-  }
-
-  Widget _buildBody() {
-    switch (_selectedIndex) {
-      case 0:
-        return Column(
+        child: Column(
           children: [
             _buildStatusBar(),
             const SizedBox(height: 8),
@@ -145,12 +238,25 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                 children: [
+                  // KYC Status Alert Banner
+                  KYCStatusAlertBanner(
+                    status: _status,
+                    onClickHere: _openKyc,
+                  ),
+                  const SizedBox(height: 14),
                   _TopBar(name: _displayName),
                   const SizedBox(height: 14),
                   _ProfileCard(
                     name: _displayName,
-                    online: _online,
-                    onToggle: (v) => setState(() => _online = v),
+                    online: _online && isVerified,
+                    onToggle: (v) {
+                      if (!isVerified) {
+                        _showRestrictedActionDialog();
+                      } else {
+                        setState(() => _online = v);
+                      }
+                    },
+                    isVerified: isVerified,
                   ),
                   const SizedBox(height: 12),
                   const _StatsGrid(),
@@ -165,7 +271,11 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
                     title: 'Available Freight Bids',
                     subtitle: 'Onboard & Ready Freight Queue',
                     trailing: GestureDetector(
-                      onTap: () {},
+                      onTap: () {
+                        if (!isVerified) {
+                          _showRestrictedActionDialog();
+                        }
+                      },
                       child: const Text('See All (8) →',
                           style: TextStyle(
                               color: _C.green,
@@ -174,7 +284,7 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  const _BidCard(
+                  _BidCard(
                     title: '3.5 MT Sona Mansuli Paddy',
                     meta: 'Dry Cereal Grains • Loading Today: 3:00 PM',
                     from: 'Parsa (Birgunj)',
@@ -184,9 +294,18 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
                     priceLabel: 'Guaranteed Pay',
                     primaryLabel: 'Accept Bid',
                     secondaryLabel: 'Counter Rate',
+                    onAccept: () {
+                      if (!isVerified) {
+                        _showRestrictedActionDialog();
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Bid accepted successfully!')),
+                        );
+                      }
+                    },
                   ),
                   const SizedBox(height: 10),
-                  const _BidCard(
+                  _BidCard(
                     title: '5 MT Seed Potatoes (Highland)',
                     tag: 'Urgent Local',
                     from: 'Palung, Makwanpur',
@@ -196,6 +315,15 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
                     priceLabel: 'Base Offer',
                     primaryLabel: 'Place Bid (Book)',
                     showCallIcon: true,
+                    onAccept: () {
+                      if (!isVerified) {
+                        _showRestrictedActionDialog();
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Bid booked successfully!')),
+                        );
+                      }
+                    },
                   ),
                   const SizedBox(height: 10),
                   const _MilkBidCard(),
@@ -221,29 +349,9 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
               ),
             ),
           ],
-        );
-      case 1:
-        return const MarketplaceScreen();
-      case 3:
-        return const Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.people_outline, size: 75, color: Color(0xFF15963F)),
-              SizedBox(height: 18),
-              Text('Community',
-                  style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold)),
-              SizedBox(height: 8),
-              Text('Connect with the Kissan community',
-                  style: TextStyle(fontSize: 16, color: Colors.grey)),
-            ],
-          ),
-        );
-      case 4:
-        return const DriverProfilePage();
-      default:
-        return const SizedBox.shrink();
-    }
+        ),
+      ),
+    );
   }
 }
 
@@ -345,8 +453,9 @@ class _ProfileCard extends StatelessWidget {
   final bool online;
   final ValueChanged<bool> onToggle;
   final String name;
+  final bool isVerified;
   const _ProfileCard(
-      {required this.online, required this.onToggle, required this.name});
+      {required this.online, required this.onToggle, required this.name, required this.isVerified});
 
   @override
   Widget build(BuildContext context) {
@@ -371,23 +480,38 @@ class _ProfileCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: _C.text)),
-                    SizedBox(height: 2),
+                    Row(
+                      children: [
+                        Text(name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                color: _C.text)),
+                        if (isVerified) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF10B981),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.check, size: 10, color: Colors.white),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
                     Row(
                       children: [
                         Icon(Icons.star, size: 14, color: _C.orange),
-                        SizedBox(width: 2),
-                        Text('4.8',
+                        const SizedBox(width: 2),
+                        const Text('4.8',
                             style: TextStyle(
                                 fontSize: 12, fontWeight: FontWeight.w700)),
-                        SizedBox(width: 8),
-                        Flexible(
+                        const SizedBox(width: 8),
+                        const Flexible(
                           child: Text('256 Trips Done',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -436,23 +560,27 @@ class _ProfileCard extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(Icons.verified_outlined, size: 18, color: _C.green),
+              Icon(
+                isVerified ? Icons.verified_outlined : Icons.lock_outline,
+                size: 18,
+                color: isVerified ? _C.green : Colors.orange,
+              ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  online
-                      ? 'TRANSPORTER AVAILABLE for loads'
-                      : 'TRANSPORTER OFFLINE',
+                  isVerified
+                      ? (online ? 'TRANSPORTER AVAILABLE for loads' : 'TRANSPORTER OFFLINE')
+                      : 'TRANSPORTER AVAILABILITY LOCKED (KYC Required)',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: _C.text),
+                      color: isVerified ? _C.text : Colors.orange.shade800),
                 ),
               ),
               Switch(
-                value: online,
+                value: online && isVerified,
                 activeThumbColor: _C.green,
                 onChanged: onToggle,
               ),
@@ -500,9 +628,9 @@ class _StatsGrid extends StatelessWidget {
         ),
         _StatCard(
           label: 'ON-TIME SCORE',
-          value: '99.2%',
-          sub: 'Grade Star Carrier',
-          subColor: _C.orange,
+          value: '99.4%',
+          sub: 'Top Tier Rating',
+          subColor: _C.green,
         ),
       ],
     );
@@ -510,14 +638,15 @@ class _StatsGrid extends StatelessWidget {
 }
 
 class _StatCard extends StatelessWidget {
-  final String label, value, sub;
+  final String label;
+  final String value;
+  final String sub;
   final Color subColor;
-  const _StatCard({
-    required this.label,
-    required this.value,
-    required this.sub,
-    required this.subColor,
-  });
+  const _StatCard(
+      {required this.label,
+      required this.value,
+      required this.sub,
+      required this.subColor});
 
   @override
   Widget build(BuildContext context) {
@@ -528,325 +657,108 @@ class _StatCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(label,
+              style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: _C.muted,
+                  letterSpacing: 0.5)),
+          const SizedBox(height: 4),
+          Text(value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                  fontSize: 10,
-                  letterSpacing: 0.6,
-                  fontWeight: FontWeight.w700,
-                  color: _C.muted)),
-          const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(value,
-                style: const TextStyle(
-                    fontSize: 21, fontWeight: FontWeight.w800, color: _C.text)),
-          ),
-          const SizedBox(height: 4),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                  color: _C.text)),
+          const SizedBox(height: 2),
           Text(sub,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  fontSize: 11, fontWeight: FontWeight.w600, color: subColor)),
+                  fontSize: 10.5, fontWeight: FontWeight.w700, color: subColor)),
         ],
       ),
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// Active mission
-// ---------------------------------------------------------------------------
 class _ActiveMissionCard extends StatelessWidget {
   const _ActiveMissionCard();
 
   @override
   Widget build(BuildContext context) {
     return Container(
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _C.card,
+        color: _C.greenDark,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _C.border),
       ),
-      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Dark banner
-          Container(
-            color: _C.greenDark,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              children: [
-                const Icon(Icons.radio_button_checked,
-                    color: Colors.white, size: 14),
-                const SizedBox(width: 6),
-                const Expanded(
-                  child: Text('ACTIVE MISSION • LIVE ROUTE',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.4)),
-                ),
-                const SizedBox(width: 6),
-                const _Pill(
-                    text: 'Priority Perishable',
-                    color: _C.orange,
-                    filled: true),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Expanded(
-                      child: Text('8 MT Tomatoes & Greens',
-                          style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              color: _C.text)),
-                    ),
-                    const SizedBox(width: 8),
-                    const _Pill(
-                        text: 'Cool Chain Temp: 14°C',
-                        color: _C.red,
-                        icon: Icons.ac_unit),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                const Text('Consignor: Pokhara Organic Farm Co-op',
-                    style: TextStyle(fontSize: 12, color: _C.muted)),
-                const SizedBox(height: 12),
-                const _RouteTimeline(),
-                const SizedBox(height: 12),
-                const _ProgressBlock(),
-                const SizedBox(height: 12),
-                const _MapPlaceholder(),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () {},
-                        icon: const Icon(Icons.map_outlined, size: 18),
-                        label: const Text('Open GPS Map'),
-                        style: _filledGreen(),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {},
-                        icon: const Icon(Icons.call_outlined, size: 18),
-                        label: const Text('Call Receiver'),
-                        style: _outlinedGreen(),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RouteTimeline extends StatelessWidget {
-  const _RouteTimeline();
-
-  @override
-  Widget build(BuildContext context) {
-    Widget dot(Color c, {bool hollow = false}) => Container(
-          width: 12,
-          height: 12,
-          decoration: BoxDecoration(
-            color: hollow ? Colors.white : c,
-            shape: BoxShape.circle,
-            border: Border.all(color: c, width: 2),
-          ),
-        );
-
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Column(
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const SizedBox(height: 4),
-              dot(_C.green),
-              Expanded(
-                child: Container(width: 2, color: _C.border),
-              ),
-              dot(_C.red, hollow: true),
-              const SizedBox(height: 4),
-            ],
-          ),
-          const SizedBox(width: 10),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('ORIGIN (LOADED 06:30 AM)',
-                    style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.4,
-                        color: _C.muted)),
-                Text('Pokhara Agri-Hub, Kaski',
-                    style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: _C.text)),
-                SizedBox(height: 12),
-                Text('FINAL DROP • ETA 11:45 AM',
-                    style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.4,
-                        color: _C.muted)),
-                Text('Kalimati Wholesale Mandi, Kathmandu',
-                    style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: _C.text)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ProgressBlock extends StatelessWidget {
-  const _ProgressBlock();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Row(
-          children: [
-            const Icon(Icons.location_on, size: 14, color: _C.green),
-            const SizedBox(width: 4),
-            const Expanded(
-              child: Text('Gandaki Checkpost (42 km/h)',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 11.5, fontWeight: FontWeight.w600)),
-            ),
-            const SizedBox(width: 8),
-            const Text('152 km / 210 km (66%)',
-                style: TextStyle(fontSize: 11, color: _C.muted)),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: const LinearProgressIndicator(
-            value: 0.66,
-            minHeight: 8,
-            backgroundColor: _C.greenLight,
-            color: _C.green,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: const [
-                    Text('Highway Traffic: ',
-                        style: TextStyle(fontSize: 11.5, color: _C.muted)),
-                    Text('Normal',
-                        style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: _C.green)),
-                  ],
-                ),
-              ),
-            ),
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: const [
-                    Text('Target Mand. Arrival: ',
-                        style: TextStyle(fontSize: 11.5, color: _C.muted)),
-                    Text('11:45 AM',
-                        style: TextStyle(
-                            fontSize: 11.5, fontWeight: FontWeight.w700)),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _MapPlaceholder extends StatelessWidget {
-  const _MapPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    // Replace with GoogleMap / flutter_map / a static map image.
-    return Container(
-      height: 120,
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: const Color(0xFFDDEBE2),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Stack(
-        children: [
-          const Center(
-              child: Icon(Icons.map_outlined,
-                  size: 44, color: Color(0xFFA9C8B6))),
-          Positioned(
-            left: 8,
-            bottom: 8,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.local_shipping, size: 12, color: _C.green),
-                  SizedBox(width: 4),
-                  Flexible(
-                    child: Text('Prithvi Highway Toll Gate Approaching',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 10.5)),
-                  ),
+              Row(
+                children: const [
+                  Icon(Icons.navigation, color: Colors.white, size: 16),
+                  SizedBox(width: 6),
+                  Text('ACTIVE MISSION • LIVE ROUTE',
+                      style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.5)),
                 ],
               ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Text('TRIP #TRIP-8831',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const Text('Gorkha Agro Hub → Kalimati Wholesale Hub',
+              style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Row(
+            children: const [
+              Icon(Icons.location_on, color: Colors.amber, size: 14),
+              SizedBox(width: 4),
+              Text('Current: Malekhu Highway Checkpost',
+                  style: TextStyle(color: Colors.white70, fontSize: 12)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: 0.65,
+              backgroundColor: Colors.white.withValues(alpha: 0.2),
+              valueColor: const AlwaysStoppedAnimation<Color>(Colors.amber),
+              minHeight: 6,
             ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: const [
+              Text('ETA: 1 hr 45 min',
+                  style: TextStyle(color: Colors.white70, fontSize: 11)),
+              Text('65% Completed',
+                  style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+            ],
           ),
         ],
       ),
@@ -854,87 +766,97 @@ class _MapPlaceholder extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Highway operations
-// ---------------------------------------------------------------------------
 class _HighwayOps extends StatelessWidget {
   const _HighwayOps();
 
   @override
   Widget build(BuildContext context) {
     return Row(
-      children: [
+      children: const [
         Expanded(
-            child: _OpTile(
-                icon: Icons.qr_code_scanner,
-                label: 'Drum QR Digital\n(Biometric)')),
-        const SizedBox(width: 8),
+            child: _OpButton(
+                icon: Icons.local_gas_station,
+                label: 'Fuel Log',
+                sub: 'Rebate Stations')),
+        SizedBox(width: 10),
         Expanded(
-            child: _OpTile(
-                icon: Icons.scale_outlined, label: 'Toll & Weight/Cargo')),
-        const SizedBox(width: 8),
+            child: _OpButton(
+                icon: Icons.local_police,
+                label: 'NVC Helpline',
+                sub: 'Highway Support')),
+        SizedBox(width: 10),
         Expanded(
-            child:
-                _OpTile(icon: Icons.history_edu_outlined, label: 'Dress & Trip Log')),
+            child: _OpButton(
+                icon: Icons.receipt_long,
+                label: 'Toll Pass',
+                sub: 'Fastag e-Wallet')),
       ],
     );
   }
 }
 
-class _OpTile extends StatelessWidget {
+class _OpButton extends StatelessWidget {
   final IconData icon;
   final String label;
-  const _OpTile({required this.icon, required this.label});
+  final String sub;
+  const _OpButton(
+      {required this.icon, required this.label, required this.sub});
 
   @override
   Widget build(BuildContext context) {
-    return _Card(
-      onTap: () {},
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: _C.card,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _C.border),
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: _C.greenLight,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: _C.green, size: 20),
-          ),
+          Icon(icon, color: _C.green, size: 22),
           const SizedBox(height: 8),
           Text(label,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                  fontSize: 10.5, fontWeight: FontWeight.w700, color: _C.text)),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: _C.text)),
+          const SizedBox(height: 2),
+          Text(sub,
+              style: const TextStyle(fontSize: 10, color: _C.muted)),
         ],
       ),
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// Freight bids
-// ---------------------------------------------------------------------------
 class _BidCard extends StatelessWidget {
-  final String title, from, to, distance, price, priceLabel, primaryLabel;
-  final String? meta, tag, secondaryLabel;
+  final String title;
+  final String? meta;
+  final String? tag;
+  final String from;
+  final String to;
+  final String distance;
+  final String price;
+  final String priceLabel;
+  final String primaryLabel;
+  final String? secondaryLabel;
   final bool showCallIcon;
+  final VoidCallback? onAccept;
 
   const _BidCard({
     required this.title,
+    this.meta,
+    this.tag,
     required this.from,
     required this.to,
     required this.distance,
     required this.price,
     required this.priceLabel,
     required this.primaryLabel,
-    this.meta,
-    this.tag,
     this.secondaryLabel,
     this.showCallIcon = false,
+    this.onAccept,
   });
 
   @override
@@ -944,128 +866,141 @@ class _BidCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
                 child: Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: _C.text)),
               ),
-              if (tag != null) ...[
-                const SizedBox(width: 8),
-                _Pill(text: tag!, color: _C.red),
-              ],
+              if (tag != null)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: _C.red.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(tag!,
+                      style: const TextStyle(
+                          color: _C.red,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800)),
+                ),
             ],
           ),
           if (meta != null) ...[
             const SizedBox(height: 2),
-            Text(meta!, style: const TextStyle(fontSize: 11.5, color: _C.muted)),
+            Text(meta!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11, color: _C.muted)),
           ],
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: _C.bg,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(from,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontSize: 13, fontWeight: FontWeight.w700)),
-                          ),
-                          const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 4),
-                            child: Icon(Icons.arrow_forward,
-                                size: 14, color: _C.green),
-                          ),
-                          Flexible(
-                            child: Text(to,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontSize: 13, fontWeight: FontWeight.w700)),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(distance,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11, color: _C.muted)),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(price,
-                        style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: _C.green)),
-                    Text(priceLabel,
-                        style: const TextStyle(fontSize: 10.5, color: _C.muted)),
-                  ],
-                ),
-              ],
-            ),
-          ),
           const SizedBox(height: 10),
           Row(
             children: [
+              const Icon(Icons.trip_origin, size: 12, color: _C.green),
+              const SizedBox(width: 6),
               Expanded(
-                flex: 3,
-                child: ElevatedButton(
-                  onPressed: () {},
-                  style: _filledGreen(),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(primaryLabel),
-                  ),
-                ),
+                  child: Text(from,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w700))),
+            ],
+          ),
+          const Padding(
+            padding: EdgeInsets.only(left: 5),
+            child: SizedBox(
+                height: 10,
+                child: VerticalDivider(color: _C.border, thickness: 2)),
+          ),
+          Row(
+            children: [
+              const Icon(Icons.place, size: 12, color: _C.red),
+              const SizedBox(width: 6),
+              Expanded(
+                  child: Text(to,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w700))),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(distance,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, color: _C.muted)),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(priceLabel,
+                      style:
+                          const TextStyle(fontSize: 10, color: _C.muted)),
+                  Text(price,
+                      style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          color: _C.green)),
+                ],
               ),
-              if (secondaryLabel != null) ...[
-                const SizedBox(width: 8),
-                Expanded(
-                  flex: 2,
-                  child: OutlinedButton(
-                    onPressed: () {},
-                    style: _outlinedGreen(),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(secondaryLabel!),
+              Row(
+                children: [
+                  if (secondaryLabel != null) ...[
+                    OutlinedButton(
+                      onPressed: onAccept,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _C.text,
+                        side: const BorderSide(color: _C.border),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10)),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 8),
+                      ),
+                      child: Text(secondaryLabel!,
+                          style: const TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w700)),
                     ),
-                  ),
-                ),
-              ],
-              if (showCallIcon) ...[
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 46,
-                  height: 46,
-                  child: OutlinedButton(
-                    onPressed: () {},
-                    style: _outlinedGreen().copyWith(
-                      padding:
-                          const WidgetStatePropertyAll(EdgeInsets.zero),
+                    const SizedBox(width: 6),
+                  ],
+                  ElevatedButton(
+                    onPressed: onAccept,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _C.green,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
                     ),
-                    child: const Icon(Icons.call_outlined, size: 20),
+                    child: Text(primaryLabel,
+                        style: const TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w800)),
                   ),
-                ),
-              ],
+                  if (showCallIcon) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: _C.greenLight,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child:
+                          const Icon(Icons.phone, size: 16, color: _C.green),
+                    ),
+                  ],
+                ],
+              ),
             ],
           ),
         ],
@@ -1080,48 +1015,78 @@ class _MilkBidCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Card(
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: _C.greenLight,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(Icons.local_drink_outlined, color: _C.green),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: const [
+              Text('2,500 L Chilled Bulk Milk (Insulated Tanker)',
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: _C.text)),
+              _Pill(text: 'Cold Chain', color: _C.blue),
+            ],
           ),
-          const SizedBox(width: 10),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('1,200 L Fresh Milk Cans',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                        color: _C.text)),
-                SizedBox(height: 2),
-                Text('Insulated Carrier Needed • Kavre → Dharmpur Dairy',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: _C.muted)),
-                SizedBox(height: 4),
-                Text('Est. NPR 7,800',
-                    style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: _C.green)),
-              ],
-            ),
+          const SizedBox(height: 2),
+          const Text('Daily Route • Chitwan Dairy Complex → Kathmandu Valley',
+              style: TextStyle(fontSize: 11, color: _C.muted)),
+          const SizedBox(height: 10),
+          Row(
+            children: const [
+              Icon(Icons.trip_origin, size: 12, color: _C.green),
+              SizedBox(width: 6),
+              Text('Bharatpur, Chitwan',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            ],
           ),
-          const SizedBox(width: 4),
-          TextButton(
-            onPressed: () {},
-            child: const Text('View Lane Specs',
-                style: TextStyle(fontSize: 11.5, color: _C.green)),
+          const Padding(
+            padding: EdgeInsets.only(left: 5),
+            child: SizedBox(
+                height: 10,
+                child: VerticalDivider(color: _C.border, thickness: 2)),
+          ),
+          Row(
+            children: const [
+              Icon(Icons.place, size: 12, color: _C.red),
+              SizedBox(width: 6),
+              Text('Lalitpur Milk Scheme',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  Text('Per Litre Rate',
+                      style: TextStyle(fontSize: 10, color: _C.muted)),
+                  Text('NPR 4.5 / L',
+                      style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          color: _C.green)),
+                ],
+              ),
+              ElevatedButton(
+                onPressed: () {},
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _C.greenLight,
+                  foregroundColor: _C.green,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                ),
+                child: const Text('Contract Bid',
+                    style: TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w800)),
+              ),
+            ],
           ),
         ],
       ),
@@ -1129,34 +1094,20 @@ class _MilkBidCard extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Settlements
-// ---------------------------------------------------------------------------
 class _SettlementTile extends StatelessWidget {
-  final String title, subtitle, amount;
-  const _SettlementTile({
-    required this.title,
-    required this.subtitle,
-    required this.amount,
-  });
+  final String title;
+  final String subtitle;
+  final String amount;
+  const _SettlementTile(
+      {required this.title, required this.subtitle, required this.amount});
 
   @override
   Widget build(BuildContext context) {
     return _Card(
       padding: const EdgeInsets.all(12),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: _C.greenLight,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(Icons.account_balance_outlined,
-                color: _C.green, size: 18),
-          ),
-          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1165,44 +1116,25 @@ class _SettlementTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w700)),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: _C.text)),
                 const SizedBox(height: 2),
                 Text(subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 11, color: _C.muted)),
               ],
             ),
           ),
-          const SizedBox(width: 8),
           Text(amount,
               style: const TextStyle(
                   fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w900,
                   color: _C.green)),
         ],
       ),
     );
   }
 }
-
-// ---------------------------------------------------------------------------
-// Shared helpers
-// ---------------------------------------------------------------------------
-ButtonStyle _filledGreen() => ElevatedButton.styleFrom(
-      backgroundColor: _C.green,
-      foregroundColor: Colors.white,
-      elevation: 0,
-      padding: const EdgeInsets.symmetric(vertical: 13),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-    );
-
-ButtonStyle _outlinedGreen() => OutlinedButton.styleFrom(
-      foregroundColor: _C.green,
-      side: const BorderSide(color: _C.green),
-      padding: const EdgeInsets.symmetric(vertical: 13),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-    );
 
 class _SectionHeader extends StatelessWidget {
   final String title;
@@ -1213,29 +1145,44 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: _C.text)),
-              if (subtitle != null)
-                Text(subtitle!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11.5, color: _C.muted)),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title,
+                style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: _C.text)),
+            if (subtitle != null) ...[
+              const SizedBox(height: 2),
+              Text(subtitle!,
+                  style: const TextStyle(fontSize: 11, color: _C.muted)),
             ],
-          ),
+          ],
         ),
-        if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+        if (trailing != null) trailing!,
       ],
+    );
+  }
+}
+
+class _Card extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+  const _Card({required this.child, this.padding});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding ?? const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _C.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _C.border),
+      ),
+      child: child,
     );
   }
 }
@@ -1244,71 +1191,27 @@ class _Pill extends StatelessWidget {
   final String text;
   final Color color;
   final IconData? icon;
-  final bool filled;
-  const _Pill({
-    required this.text,
-    required this.color,
-    this.icon,
-    this.filled = false,
-  });
+  const _Pill({required this.text, required this.color, this.icon});
 
   @override
   Widget build(BuildContext context) {
-    final fg = filled ? Colors.white : color;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: filled
-            ? color
-            : Color.alphaBlend(color.withAlpha(30), Colors.white),
-        borderRadius: BorderRadius.circular(20),
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 10, color: fg),
+            Icon(icon, size: 8, color: color),
             const SizedBox(width: 4),
           ],
-          Flexible(
-            child: Text(text,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 10.5, fontWeight: FontWeight.w700, color: fg)),
-          ),
+          Text(text,
+              style: TextStyle(
+                  color: color, fontSize: 10, fontWeight: FontWeight.w800)),
         ],
-      ),
-    );
-  }
-}
-
-class _Card extends StatelessWidget {
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-  final VoidCallback? onTap;
-  const _Card({
-    required this.child,
-    this.padding = const EdgeInsets.all(14),
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: _C.card,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Ink(
-          padding: padding,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _C.border),
-          ),
-          child: child,
-        ),
       ),
     );
   }

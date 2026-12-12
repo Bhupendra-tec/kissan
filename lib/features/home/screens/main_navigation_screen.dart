@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../shared/widgets/app_bottom_nav_bar.dart';
 import 'package:kissan/features/buyer/screen/make_dashboard/buyer_dashboard.dart';
 import 'package:kissan/features/farmer/screen/make_dashboard/farmer_dashboard.dart';
-import '../../kyc/expert/screens/temporary_expert_dashboard.dart';
+import '../../kyc/expert/screens/permanent_expert_dashboard.dart' show ExpertDashboardPage;
 import '../../experts/screens/vet_profile.dart' show VetProfilePage;
 import '../../logistics/screens/driver_profile.dart' show DriverProfilePage;
 import '../../logistics/screens/permanent_logistics_dashboard.dart' show TransporterDashboardPage;
@@ -92,7 +92,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       } else if (widget.userRole == UserRole.wholesaler) {
         return const WholesalerDashboardScreen();
       } else if (widget.userRole == UserRole.vet) {
-        return TemporaryExpertDashboard(name: widget.userName ?? 'Dr. Sameer Wagle');
+        return ExpertDashboardPage(name: widget.userName ?? 'Dr. Sameer Wagle');
       } else if (widget.userRole == UserRole.logisticProvider) {
         return const TransporterDashboardPage();
       }

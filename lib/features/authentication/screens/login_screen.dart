@@ -1,9 +1,9 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../presentation/providers/auth_provider.dart';
 import 'signup_screen.dart';
 import 'forgot_password_screen.dart';
+import 'auth_wrapper.dart';
 import '../widgets/auth_widgets.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -75,7 +75,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 final success = await auth.login(email, password);
                 if (success && context.mounted) {
-                  Navigator.pop(context); // Pop back to auth wrapper
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(builder: (_) => const AuthWrapper()),
+                    (route) => false,
+                  );
                 } else if (context.mounted && auth.errorMessage != null) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(auth.errorMessage!)),
@@ -127,7 +131,11 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: auth.isLoading ? null : () {
               auth.signInWithGoogle().then((success) {
                 if (success && context.mounted) {
-                  Navigator.pop(context);
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(builder: (_) => const AuthWrapper()),
+                    (route) => false,
+                  );
                 } else if (context.mounted && auth.errorMessage != null) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(auth.errorMessage!)),

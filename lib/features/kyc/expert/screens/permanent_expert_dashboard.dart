@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../../../shared/state/profile_avatar_store.dart';
-import '../../../../shared/widgets/app_bottom_nav_bar.dart';
-import '../../../experts/screens/vet_profile.dart' show VetProfilePage;
-import '../../../market/screens/marketplace_screen.dart';
 import '../../shared/theme/kyc_theme.dart';
+import '../../shared/widgets/kyc_alert_banner.dart';
+import '../../shared/widgets/kyc_dialog.dart';
+import 'expert_kyc_screen.dart';
 
 class _C {
   static const bg = Color(0xFFF5F8F6);
@@ -34,7 +34,7 @@ class ExpertDashboardPage extends StatefulWidget {
   const ExpertDashboardPage({
     super.key,
     required this.name,
-    this.currentStatus = KYCVerificationStatus.verified,
+    this.currentStatus = KYCVerificationStatus.unverified,
   });
 
   @override
@@ -42,29 +42,16 @@ class ExpertDashboardPage extends StatefulWidget {
 }
 
 class _ExpertDashboardPageState extends State<ExpertDashboardPage> {
-  int _selectedIndex = 0;
   bool _onDuty = true;
   late KYCVerificationStatus _status;
+  bool _prompted = false;
 
   @override
   void initState() {
     super.initState();
     _status = widget.currentStatus;
     ProfileAvatarStore.instance.addListener(_onChange);
-
-    if (_status == KYCVerificationStatus.verified) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Your KYC verified'),
-              backgroundColor: Color(0xFF10B981),
-              duration: Duration(seconds: 3),
-            ),
-          );
-        }
-      });
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybePromptKyc());
   }
 
   @override
@@ -77,6 +64,54 @@ class _ExpertDashboardPageState extends State<ExpertDashboardPage> {
     if (mounted) setState(() {});
   }
 
+  void _maybePromptKyc() {
+    if (_prompted) return;
+    _prompted = true;
+    if (_status == KYCVerificationStatus.unverified) {
+      _showKycPromptDialog();
+    }
+  }
+
+  void _showKycPromptDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return KYCVerificationDialog(
+          onLater: () => Navigator.pop(context),
+          onClickHere: () {
+            Navigator.pop(context);
+            _openExpertKYCScreen();
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _openExpertKYCScreen() async {
+    final result = await Navigator.push<KYCVerificationStatus?>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const ExpertKYCScreen(),
+      ),
+    );
+
+    if (result != null && mounted) {
+      setState(() {
+        _status = result;
+      });
+      if (result == KYCVerificationStatus.submitted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Expert KYC verification request submitted. Waiting for admin approval.'),
+            backgroundColor: Color(0xFFD97706),
+            duration: Duration(seconds: 4),
+          ),
+        );
+      }
+    }
+  }
+
   String get _displayName {
     final n = widget.name.trim();
     if (n.isEmpty) return 'डा. समीर वाग्ले';
@@ -84,11 +119,58 @@ class _ExpertDashboardPageState extends State<ExpertDashboardPage> {
   }
 
   void _onStatusTap(KYCVerificationStatus target) {
+    setState(() => _status = target);
     if (target == KYCVerificationStatus.verified) {
-      setState(() => _status = target);
-    } else {
-      Navigator.pop(context, target);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Expert KYC verified successfully! All features unlocked.'),
+          backgroundColor: Color(0xFF10B981),
+          duration: Duration(seconds: 3),
+        ),
+      );
     }
+  }
+
+  void _showRestrictedActionDialog() {
+    final isSubmitted = _status == KYCVerificationStatus.submitted;
+    final message = isSubmitted
+        ? 'Your KYC verification is currently under review. This feature will become available after administrator approval.'
+        : 'Complete your KYC verification to access this Expert feature.';
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            const Icon(Icons.lock_outline, color: Colors.orange, size: 24),
+            const SizedBox(width: 8),
+            const Text('Feature Locked'),
+          ],
+        ),
+        content: Text(
+          message,
+          style: const TextStyle(fontSize: 14, color: Colors.black87),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _openExpertKYCScreen();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF0F7D3A),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Complete KYC'),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildStatusBar() {
@@ -98,7 +180,7 @@ class _ExpertDashboardPageState extends State<ExpertDashboardPage> {
       child: Row(
         children: [
           const Text(
-            'Expert KYC:',
+            'Expert KYC Mode:',
             style: TextStyle(
               color: Colors.white,
               fontSize: 11,
@@ -140,25 +222,12 @@ class _ExpertDashboardPageState extends State<ExpertDashboardPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isVerified = _status == KYCVerificationStatus.verified;
+
     return Scaffold(
       backgroundColor: _C.bg,
-      // Reusable component: index 0 = Home
-      bottomNavigationBar: AppBottomNavBar(
-        currentIndex: _selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() => _selectedIndex = index);
-        },
-      ),
       body: SafeArea(
-        child: _buildBody(),
-      ),
-    );
-  }
-
-  Widget _buildBody() {
-    switch (_selectedIndex) {
-      case 0:
-        return Column(
+        child: Column(
           children: [
             _buildStatusBar(),
             const SizedBox(height: 8),
@@ -166,26 +235,66 @@ class _ExpertDashboardPageState extends State<ExpertDashboardPage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                 children: [
+                  // KYC Status Alert Banner
+                  KYCStatusAlertBanner(
+                    status: _status,
+                    onClickHere: _openExpertKYCScreen,
+                  ),
+                  const SizedBox(height: 14),
                   _Header(
                     name: _displayName,
-                    onDuty: _onDuty,
-                    onToggle: () => setState(() => _onDuty = !_onDuty),
+                    onDuty: _onDuty && isVerified,
+                    onToggle: () {
+                      if (!isVerified) {
+                        _showRestrictedActionDialog();
+                      } else {
+                        setState(() => _onDuty = !_onDuty);
+                      }
+                    },
+                    isVerified: isVerified,
                   ),
                   const SizedBox(height: 16),
                   const _StatsGrid(),
                   const SizedBox(height: 20),
-                  const _SectionHeader(
+                  _SectionHeader(
                     title: 'तत्काल आपतकालीन परामर्श',
-                    trailing: _Pill(text: '२ प्रतिक्षामा', color: _C.red, filled: true),
+                    trailing: GestureDetector(
+                      onTap: () {
+                        if (!isVerified) _showRestrictedActionDialog();
+                      },
+                      child: const _Pill(text: '२ प्रतिक्षामा', color: _C.red, filled: true),
+                    ),
                   ),
                   const SizedBox(height: 10),
-                  const _UrgentCaseCard(),
+                  _UrgentCaseCard(
+                    onTap: () {
+                      if (!isVerified) {
+                        _showRestrictedActionDialog();
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Opening consultation case...')),
+                        );
+                      }
+                    },
+                  ),
                   const SizedBox(height: 12),
-                  const _CropConsultCard(),
+                  _CropConsultCard(
+                    onTap: () {
+                      if (!isVerified) {
+                        _showRestrictedActionDialog();
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Opening crop consult case...')),
+                        );
+                      }
+                    },
+                  ),
                   Align(
                     alignment: Alignment.center,
                     child: TextButton(
-                      onPressed: () {},
+                      onPressed: () {
+                        if (!isVerified) _showRestrictedActionDialog();
+                      },
                       child: const Text('सबै ६ परामर्शहरू हेर्नुहोस् (View All Cases)',
                           style: TextStyle(color: _C.green, fontWeight: FontWeight.w600)),
                     ),
@@ -241,27 +350,9 @@ class _ExpertDashboardPageState extends State<ExpertDashboardPage> {
               ),
             ),
           ],
-        );
-      case 1:
-        return const MarketplaceScreen();
-      case 3:
-        return const Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.people_outline, size: 75, color: Color(0xFF15963F)),
-              SizedBox(height: 18),
-              Text('Community', style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold)),
-              SizedBox(height: 8),
-              Text('Connect with the Kissan community', style: TextStyle(fontSize: 16, color: Colors.grey)),
-            ],
-          ),
-        );
-      case 4:
-        return VetProfilePage(name: widget.name);
-      default:
-        return const SizedBox.shrink();
-    }
+        ),
+      ),
+    );
   }
 }
 
@@ -272,7 +363,8 @@ class _Header extends StatelessWidget {
   final bool onDuty;
   final VoidCallback onToggle;
   final String name;
-  const _Header({required this.name, required this.onDuty, required this.onToggle});
+  final bool isVerified;
+  const _Header({required this.name, required this.onDuty, required this.onToggle, required this.isVerified});
 
   @override
   Widget build(BuildContext context) {
@@ -311,18 +403,33 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w800, color: _C.text)),
+              Row(
+                children: [
+                  Text(name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 18, fontWeight: FontWeight.w800, color: _C.text)),
+                  if (isVerified) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF10B981),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.check, size: 10, color: Colors.white),
+                    ),
+                  ],
+                ],
+              ),
               const SizedBox(height: 2),
               const Text('NVC #4128 • वरिष्ठ पशु चिकित्सक तथा बाली विज्ञ (MoALD)',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 11, color: _C.muted)),
-          ],
-        ),
+            ],
+          ),
         ),
         const SizedBox(width: 8),
         GestureDetector(
@@ -338,17 +445,19 @@ class _Header extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(onDuty ? 'खुला छ' : 'बन्द छ',
-                    style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: onDuty ? _C.green : _C.muted)),
+                Text(
+                  isVerified ? (onDuty ? 'खुला छ' : 'बन्द छ') : 'लगाइएको (KYC)',
+                  style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: isVerified ? (onDuty ? _C.green : _C.muted) : Colors.orange.shade800),
+                ),
                 const SizedBox(width: 6),
                 Container(
                   width: 14,
                   height: 14,
                   decoration: BoxDecoration(
-                    color: onDuty ? _C.green : _C.muted,
+                    color: isVerified ? (onDuty ? _C.green : _C.muted) : Colors.orange,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -452,169 +561,94 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Card(
+    return Container(
       padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _C.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _C.border),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _IconBox(icon: icon, size: 32),
-              const Spacer(),
-              _Pill(text: tag, color: tagColor),
+              Icon(icon, color: _C.green, size: 20),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: tagColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(tag,
+                    style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        color: tagColor)),
+              ),
             ],
           ),
           const Spacer(),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(value,
-                style: const TextStyle(
-                    fontSize: 24, fontWeight: FontWeight.w800, color: _C.text)),
-          ),
+          Text(value,
+              style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                  color: _C.text)),
+          const SizedBox(height: 2),
           Text(label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11.5, color: _C.muted)),
+              style: const TextStyle(fontSize: 11, color: _C.muted)),
         ],
       ),
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// Urgent consultation (red left border)
-// ---------------------------------------------------------------------------
 class _UrgentCaseCard extends StatelessWidget {
-  const _UrgentCaseCard();
+  final VoidCallback onTap;
+  const _UrgentCaseCard({required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: _C.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _C.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: IntrinsicHeight(
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: _C.redLight,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _C.red.withValues(alpha: 0.3)),
+        ),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(width: 4, color: _C.red),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: _C.red.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.emergency, color: _C.red, size: 24),
+            ),
+            const SizedBox(width: 12),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Row(
-                      children: [
-                        _Pill(
-                          text: 'गम्भीर आपतकालीन • ३ मिनेट अघि',
-                          color: _C.red,
-                          icon: Icons.warning_amber_rounded,
-                        ),
-                        Spacer(),
-                        Text('रु. ४५०',
-                            style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: _C.muted)),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Replace with Image.network / Image.asset of the animal.
-                        Container(
-                          width: 72,
-                          height: 72,
-                          decoration: BoxDecoration(
-                            color: _C.greenLight,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(Icons.pets, color: _C.green, size: 32),
-                        ),
-                        const SizedBox(width: 10),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('होल्सटिन गाई: पेट फुलेको र श्वासप्रश्वास समस्या',
-                                  style: TextStyle(
-                                      fontSize: 15.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: _C.text)),
-                              SizedBox(height: 2),
-                              Text('Acute Ruminal Bloat & Respiratory Distress',
-                                  style: TextStyle(fontSize: 11, color: _C.muted)),
-                              SizedBox(height: 6),
-                              Row(
-                                children: [
-                                  Icon(Icons.person_outline,
-                                      size: 14, color: _C.muted),
-                                  SizedBox(width: 4),
-                                  Expanded(
-                                    child: Text(
-                                      'रामबहादुर केसी • थाक्रे-३, धादिङ',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                          fontSize: 11.5, color: _C.muted),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    const _VoiceNote(),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          flex: 2,
-                          child: OutlinedButton(
-                            onPressed: () {},
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: _C.green,
-                              side: const BorderSide(color: _C.green),
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10)),
-                            ),
-                            child: const Text('केस विवरण'),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          flex: 3,
-                          child: ElevatedButton(
-                            onPressed: () {},
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: _C.green,
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10)),
-                            ),
-                            child: const FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text('भिडियो कल सुरु (रु. ४५०)'),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  Text('गाई गोठ, धुनीवेश्वर-७ • दुध सुकेको र ज्वरो',
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: _C.text)),
+                  SizedBox(height: 2),
+                  Text('किसान: रमेश आचार्य • आपतकालीन कल',
+                      style: TextStyle(fontSize: 11.5, color: _C.muted)),
+                ],
               ),
             ),
+            const Icon(Icons.chevron_right, color: _C.red),
           ],
         ),
       ),
@@ -622,65 +656,90 @@ class _UrgentCaseCard extends StatelessWidget {
   }
 }
 
-class _VoiceNote extends StatefulWidget {
-  const _VoiceNote();
+class _CropConsultCard extends StatelessWidget {
+  final VoidCallback onTap;
+  const _CropConsultCard({required this.onTap});
 
   @override
-  State<_VoiceNote> createState() => _VoiceNoteState();
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: _C.orangeLight,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _C.orangeBorder),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: _C.orange.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.grass, color: _C.brown, size: 24),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  Text('सुन्तला बोट सुक्ने समस्या (Citrus Decline)',
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: _C.text)),
+                  SizedBox(height: 2),
+                  Text('किसान: सीता देवकोटा • गोरखा नगरपालिका-३',
+                      style: TextStyle(fontSize: 11.5, color: _C.muted)),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: _C.brown),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _VoiceNoteState extends State<_VoiceNote> {
-  bool _playing = false;
+class _SurveillanceCard extends StatelessWidget {
+  const _SurveillanceCard();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _C.greenLight,
-        borderRadius: BorderRadius.circular(12),
+        color: _C.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _C.border),
       ),
       child: Row(
         children: [
-          GestureDetector(
-            onTap: () => setState(() => _playing = !_playing),
-            child: CircleAvatar(
-              radius: 17,
-              backgroundColor: _C.green,
-              child: Icon(_playing ? Icons.pause : Icons.play_arrow,
-                  color: Colors.white, size: 20),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: _C.orangeLight,
+              borderRadius: BorderRadius.circular(12),
             ),
+            child: const Icon(Icons.warning_amber_rounded, color: _C.orange, size: 24),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Expanded(
-                      child: Text('लक्षण अडियो • ट्याप गरी सुन्नुहोस्',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: _C.text)),
-                    ),
-                    Text('०:४८',
-                        style: TextStyle(fontSize: 11.5, color: _C.muted)),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: const LinearProgressIndicator(
-                    value: 0.0,
-                    minHeight: 4,
-                    backgroundColor: Colors.white,
-                    color: _C.green,
-                  ),
-                ),
+              children: const [
+                Text('चितवन र नवलपरासी क्षेत्रमा लम्पी स्किन रोग (Lumpy Skin) को उच्च जोखिम',
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: _C.text)),
+                SizedBox(height: 2),
+                Text('विशेषज्ञ सल्लाह: गोठ सरसफाई र भ्याक्सिनेसन अनिवार्य गर्नुहोस्।',
+                    style: TextStyle(fontSize: 11, color: _C.muted)),
               ],
             ),
           ),
@@ -690,410 +749,159 @@ class _VoiceNoteState extends State<_VoiceNote> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Crop consultation
-// ---------------------------------------------------------------------------
-class _CropConsultCard extends StatelessWidget {
-  const _CropConsultCard();
+class _FieldDispatchCard extends StatelessWidget {
+  const _FieldDispatchCard();
 
   @override
   Widget build(BuildContext context) {
-    return _Card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _C.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _C.border),
+      ),
+      child: Row(
         children: [
-          const Row(
-            children: [
-              _Pill(
-                text: '११:३० AM • १५ मिनेट बाँकी',
-                color: _C.green,
-                icon: Icons.schedule,
-              ),
-              Spacer(),
-              Text('बाली परामर्श • रु. ३५०',
-                  style: TextStyle(fontSize: 11.5, color: _C.muted)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          const Text('कागती/सुन्तला खैरो खटिरा र पात डढुवा',
-              style: TextStyle(
-                  fontSize: 15.5, fontWeight: FontWeight.w800, color: _C.text)),
-          const SizedBox(height: 4),
-          const Row(
-            children: [
-              Icon(Icons.person_outline, size: 14, color: _C.muted),
-              SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  'सुनिता गुरुङ • पालुङटार, गोरखा (१.२ रोपनी बगैंचा)',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.5, color: _C.muted),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          const Row(
-            children: [
-              Icon(Icons.photo_library_outlined, size: 14, color: _C.muted),
-              SizedBox(width: 4),
-              Text('३ तस्बिर संलग्न',
-                  style: TextStyle(fontSize: 11.5, color: _C.muted)),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: () {},
-              icon: const Icon(Icons.videocam_outlined, size: 18),
-              label: const Text('भिडियो रुम खोल्नुहोस्'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _C.greenLight,
-                foregroundColor: _C.green,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
-              ),
+          const Icon(Icons.pin_drop, color: _C.green, size: 28),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: const [
+                Text('नारायणगढ कृषि फर्म • गोठ निरीक्षण',
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: _C.text)),
+                SizedBox(height: 2),
+                Text('निर्धारित समय: दिउँसो २:०० बजे • जिपिएस ट्र्याक चालू',
+                    style: TextStyle(fontSize: 11, color: _C.muted)),
+              ],
             ),
           ),
+          const _Pill(text: 'स्वीकृत', color: _C.green),
         ],
       ),
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// Regional surveillance
-// ---------------------------------------------------------------------------
-class _SurveillanceCard extends StatelessWidget {
-  const _SurveillanceCard();
+class _ToolsGrid extends StatelessWidget {
+  const _ToolsGrid();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: const [
+        Expanded(
+            child: _ToolButton(
+                icon: Icons.medication,
+                label: 'औषधी सूची',
+                sub: 'Rx Directory')),
+        SizedBox(width: 10),
+        Expanded(
+            child: _ToolButton(
+                icon: Icons.camera_alt,
+                label: 'रोग स्क्यानर',
+                sub: 'AI Plant/Vet')),
+        SizedBox(width: 10),
+        Expanded(
+            child: _ToolButton(
+                icon: Icons.description,
+                label: 'प्रमाणपत्र',
+                sub: 'NVC Digital ID')),
+      ],
+    );
+  }
+}
+
+class _ToolButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String sub;
+  const _ToolButton(
+      {required this.icon, required this.label, required this.sub});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: _C.card,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _C.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: _C.green, size: 22),
+          const SizedBox(height: 8),
+          Text(label,
+              style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: _C.text)),
+          const SizedBox(height: 2),
+          Text(sub,
+              style: const TextStyle(fontSize: 10, color: _C.muted)),
+        ],
+      ),
+    );
+  }
+}
+
+class _RxTile extends StatelessWidget {
+  final String id, status, title, subtitle;
+  const _RxTile(
+      {required this.id,
+      required this.status,
+      required this.title,
+      required this.subtitle});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _C.orangeLight,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _C.orangeBorder),
+        color: _C.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _C.border),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: _C.orange,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.warning_amber_rounded,
-                    color: Colors.white, size: 22),
-              ),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Text('काभ्रेपलाञ्चोक र भक्तपुर',
-                        style: TextStyle(
-                            fontSize: 15,
+                    Text(id,
+                        style: const TextStyle(
+                            fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: _C.text)),
-                    SizedBox(height: 2),
-                    Text(
-                      'गहुँको पहेँलो सिन्दुरे र फौजी कीरा • ४२ रिपोर्ट दर्ता',
-                      style: TextStyle(fontSize: 11.5, color: _C.muted),
-                    ),
+                            color: _C.green)),
+                    const SizedBox(width: 6),
+                    _Pill(text: status, color: _C.green),
                   ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 4),
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: _C.text)),
+                const SizedBox(height: 2),
+                Text(subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11, color: _C.muted)),
+              ],
+            ),
           ),
-          const SizedBox(height: 10),
-          const Text(
-            'Yellow Rust (Puccinia striiformis) को प्रकोप तीव्र रूपमा फैलिएको पुष्टि। '
-            '२५ किसान समूहद्वारा तत्काल सल्फर वा प्रोपिकोनाजोल स्प्रे सिफारिस अनुरोध। '
-            '५५ हेक्टर जोखिम क्षेत्र • ७८% फैलावट • ४ स्थानीय तह • गहुँ / मकै।',
-            style: TextStyle(fontSize: 12, height: 1.4, color: _C.text),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () {},
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _C.brown,
-                    side: const BorderSide(color: _C.brown),
-                    backgroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
-                  child: const FittedBox(
-                      fit: BoxFit.scaleDown, child: Text('नयाँ क्लस्टर दर्ता')),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () {},
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _C.brown,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
-                  child: const FittedBox(
-                      fit: BoxFit.scaleDown, child: Text('किसान SMS चेतावनी')),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Field dispatch
-// ---------------------------------------------------------------------------
-class _FieldDispatchCard extends StatelessWidget {
-  const _FieldDispatchCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return _Card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _Pill(
-                      text: 'निर्धारित भ्रमण • २:०० PM आज',
-                      color: Color(0xFF1565C0),
-                      icon: Icons.access_time,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text('पाँचखाल दुग्ध उत्पादक सहकारी',
-                        style: TextStyle(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w800,
-                            color: _C.text)),
-                    const SizedBox(height: 2),
-                    const Text('Panchkhal Dairy Farmers Cooperative, Kavre',
-                        style: TextStyle(fontSize: 11, color: _C.muted)),
-                    const SizedBox(height: 4),
-                    const Text(
-                      '१२ कि.मी. • अनुमानित २५ मिनेट\n'
-                      'खोरेत रोग (FMD) खोप अभियान र ३४ गाईभैंसीको स्वास्थ्य परीक्षण तथा बाँझोपन निवारण परामर्श।',
-                      style:
-                          TextStyle(fontSize: 11.5, height: 1.4, color: _C.muted),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              // Replace with a static map thumbnail if you have one.
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: _C.greenLight,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.map_outlined, color: _C.green),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _SmallOutlinedButton(
-                  icon: Icons.navigation_outlined,
-                  label: 'GPS नक्सा',
-                  onPressed: () {},
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _SmallOutlinedButton(
-                  icon: Icons.call_outlined,
-                  label: 'सम्पर्क',
-                  onPressed: () {},
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: () {},
-                  icon: const Icon(Icons.check_circle_outline, size: 16),
-                  label: const FittedBox(
-                      fit: BoxFit.scaleDown, child: Text('पुगेको जनाउ')),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _C.green,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SmallOutlinedButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onPressed;
-  const _SmallOutlinedButton({
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton.icon(
-      onPressed: onPressed,
-      icon: Icon(icon, size: 16),
-      label: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: _C.text,
-        side: const BorderSide(color: _C.border),
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Clinical tools workspace
-// ---------------------------------------------------------------------------
-class _ToolsGrid extends StatelessWidget {
-  const _ToolsGrid();
-
-  @override
-  Widget build(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      childAspectRatio: 1.9,
-      children: [
-        _ToolTile(
-            icon: Icons.qr_code_2,
-            label: 'ई-प्रेस्क्रिप्शन (QR)',
-            onTap: () {}),
-        _ToolTile(
-            icon: Icons.medication_outlined,
-            label: 'ड्रग सूची (NVC)',
-            onTap: () {}),
-        _ToolTile(
-            icon: Icons.science_outlined,
-            label: 'माटो तथा बाली ल्याब',
-            onTap: () {}),
-        _ToolTile(
-            icon: Icons.calendar_month_outlined,
-            label: 'भ्रमण तालिका',
-            onTap: () {}),
-      ],
-    );
-  }
-}
-
-class _ToolTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  const _ToolTile(
-      {required this.icon, required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return _Card(
-      onTap: onTap,
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _IconBox(icon: icon, size: 32),
-          const SizedBox(height: 8),
-          Text(label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                  fontSize: 12.5, fontWeight: FontWeight.w700, color: _C.text)),
-        ],
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Recent Rx + Balance
-// ---------------------------------------------------------------------------
-class _RxTile extends StatelessWidget {
-  final String id, status, title, subtitle;
-  const _RxTile({
-    required this.id,
-    required this.status,
-    required this.title,
-    required this.subtitle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return _Card(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(id,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
-                      color: _C.muted)),
-              const Spacer(),
-              _Pill(text: status, color: _C.green),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(title,
-              style: const TextStyle(
-                  fontWeight: FontWeight.w700, fontSize: 14, color: _C.text)),
-          const SizedBox(height: 2),
-          Text(subtitle,
-              style: const TextStyle(fontSize: 11.5, color: _C.muted)),
+          const Icon(Icons.chevron_right, color: _C.muted),
         ],
       ),
     );
@@ -1108,57 +916,37 @@ class _BalanceCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF0F5C35), _C.green],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: _C.greenLight,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _C.green.withValues(alpha: 0.2)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text('निकासीयोग्य मौज्दात (Available Balance)',
-              style: TextStyle(color: Colors.white70, fontSize: 12)),
-          const SizedBox(height: 6),
-          const Text('रु. ४२,८५०.००',
-              style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4),
-          const Text('NIMB •••• ५६१२',
-              style: TextStyle(color: Colors.white70, fontSize: 12)),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () {},
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: _C.green,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
-                  child: const Text('खातामा पठाउनुहोस्'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () {},
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white70),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
-                  child: const Text('स्टेटमेन्ट'),
-                ),
-              ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: const [
+              Text('कुल जम्मा आम्दानी (Total Payout)',
+                  style: TextStyle(fontSize: 11, color: _C.muted, fontWeight: FontWeight.w700)),
+              SizedBox(height: 4),
+              Text('रु. १,२४,८००',
+                  style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      color: _C.text)),
             ],
+          ),
+          ElevatedButton(
+            onPressed: () {},
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _C.green,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            ),
+            child: const Text('Withdraw (भक्तानी)',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -1166,9 +954,6 @@ class _BalanceCard extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Shared small widgets
-// ---------------------------------------------------------------------------
 class _SectionHeader extends StatelessWidget {
   final String title;
   final Widget? trailing;
@@ -1177,33 +962,15 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Expanded(
-          child: Text(title,
-              style: const TextStyle(
-                  fontSize: 16, fontWeight: FontWeight.w800, color: _C.text)),
-        ),
-        if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+        Text(title,
+            style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: _C.text)),
+        if (trailing != null) trailing!,
       ],
-    );
-  }
-}
-
-class _IconBox extends StatelessWidget {
-  final IconData icon;
-  final double size;
-  const _IconBox({required this.icon, required this.size});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: _C.greenLight,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Icon(icon, color: _C.green, size: size * 0.58),
     );
   }
 }
@@ -1211,71 +978,22 @@ class _IconBox extends StatelessWidget {
 class _Pill extends StatelessWidget {
   final String text;
   final Color color;
-  final IconData? icon;
   final bool filled;
-  const _Pill({
-    required this.text,
-    required this.color,
-    this.icon,
-    this.filled = false,
-  });
+  const _Pill({required this.text, required this.color, this.filled = false});
 
   @override
   Widget build(BuildContext context) {
-    final fg = filled ? Colors.white : color;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: filled ? color : Color.alphaBlend(color.withAlpha(30), Colors.white),
-        borderRadius: BorderRadius.circular(20),
+        color: filled ? color : color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 12, color: fg),
-            const SizedBox(width: 4),
-          ],
-          Flexible(
-            child: Text(text,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 10.5, fontWeight: FontWeight.w700, color: fg)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Card extends StatelessWidget {
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-  final VoidCallback? onTap;
-  const _Card({
-    required this.child,
-    this.padding = const EdgeInsets.all(14),
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: _C.card,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Ink(
-          padding: padding,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _C.border),
-          ),
-          child: child,
-        ),
-      ),
+      child: Text(text,
+          style: TextStyle(
+              color: filled ? Colors.white : color,
+              fontSize: 10,
+              fontWeight: FontWeight.w800)),
     );
   }
 }

@@ -6,7 +6,7 @@ import 'package:kissan/features/farmer/screen/make_dashboard/farmer_dashboard.da
 import '../../kyc/expert/screens/temporary_expert_dashboard.dart';
 import '../../experts/screens/vet_profile.dart' show VetProfilePage;
 import '../../logistics/screens/driver_profile.dart' show DriverProfilePage;
-import '../../logistics/screens/logistics_dashboard.dart' show LogisticsDashboard;
+import '../../logistics/screens/permanent_logistics_dashboard.dart' show TransporterDashboardPage;
 import '../../profile/buyer_profile.dart';
 import '../../profile/farmer_profile.dart';
 import '../../profile/wholesaler_profile.dart';
@@ -94,7 +94,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       } else if (widget.userRole == UserRole.vet) {
         return TemporaryExpertDashboard(name: widget.userName ?? 'Dr. Sameer Wagle');
       } else if (widget.userRole == UserRole.logisticProvider) {
-        return const LogisticsDashboard();
+        return const TransporterDashboardPage();
       }
     }
 

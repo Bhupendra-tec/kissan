@@ -50,6 +50,24 @@ class _VetProfilePageState extends State<VetProfilePage> {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 16, right: 16, top: 10),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: IconButton(
+                  tooltip: 'Log Out',
+                  onPressed: () async {
+                    final auth = Provider.of<AuthProvider>(context, listen: false);
+                    await auth.logout();
+                  },
+                  icon: const Icon(
+                    Icons.logout,
+                    color: Colors.redAccent,
+                    size: 24,
+                  ),
+                ),
+              ),
+            ),
              dark.DarkBannerCard(
                avatarPath: _avatarPath,
                name: 'Dr. $_displayName',
@@ -242,16 +260,6 @@ class _VetProfilePageState extends State<VetProfilePage> {
                   context,
                   MaterialPageRoute(builder: (context) => const ChangePasswordScreen()),
                 );
-              },
-            ),
-          ),
-          Builder(
-            builder: (context) => ListTile(
-              leading: const Icon(Icons.logout, color: Colors.red),
-              title: const Text('खाताबाट बाहिरिनुहोस् (Log Out)', style: TextStyle(color: Colors.red)),
-              onTap: () async {
-                final auth = Provider.of<AuthProvider>(context, listen: false);
-                await auth.logout();
               },
             ),
           ),

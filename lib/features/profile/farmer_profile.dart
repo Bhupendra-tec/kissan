@@ -23,7 +23,7 @@ class _FarmerProfilePageState extends State<FarmerProfilePage> {
   late UserProfileData _profile;
 
   // Additional Farmer-specific state variables
-  String _farmName = 'Thapa Krishi Farm';
+  String _farmName = 'aThapa Krishi Farm';
   String _totalLandArea = '12 Ropani (0.61 Ha)';
   String _farmingExperience = '14+ Years';
   String _soilHealthCardStatus = 'Verified & Valid';

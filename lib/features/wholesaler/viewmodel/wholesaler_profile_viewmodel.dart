@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../model/wholesaler_profile_model.dart';
 import '../repository/wholesaler_profile_repository.dart';
+import '../repository/wholesaler_profile_repository_impl.dart';
 
 class WholesalerProfileViewModel extends ChangeNotifier {
   final WholesalerProfileRepository _repository;
@@ -12,7 +13,7 @@ class WholesalerProfileViewModel extends ChangeNotifier {
   StreamSubscription<WholesalerProfileModel?>? _subscription;
 
   WholesalerProfileViewModel({WholesalerProfileRepository? repository})
-      : _repository = repository ?? WholesalerProfileRepository() {
+      : _repository = repository ?? WholesalerProfileRepositoryImpl() {
     _init();
   }
 
@@ -47,33 +48,33 @@ class WholesalerProfileViewModel extends ChangeNotifier {
     );
   }
 
-  Future<void> updateProfileData(Map<String, dynamic> data) async {
+  Future<bool> updateProfileData(Map<String, dynamic> data) async {
     final uid = _repository.currentUid;
-    if (uid == null) return;
+    if (uid == null) return false;
 
     try {
-      _isLoading = true;
-      notifyListeners();
-      await _repository.updateProfile(uid, data);
-      _isLoading = false;
       _errorMessage = null;
-      notifyListeners();
+      await _repository.updateProfile(uid, data);
+      return true;
     } catch (e) {
-      _isLoading = false;
       _errorMessage = e.toString();
       notifyListeners();
+      return false;
     }
   }
 
-  Future<void> updateProfileImage(String imagePath) async {
+  Future<bool> updateProfileImage(String imagePath) async {
     final uid = _repository.currentUid;
-    if (uid == null) return;
+    if (uid == null) return false;
 
     try {
+      _errorMessage = null;
       await _repository.updateProfileImage(uid, imagePath);
+      return true;
     } catch (e) {
       _errorMessage = e.toString();
       notifyListeners();
+      return false;
     }
   }
 

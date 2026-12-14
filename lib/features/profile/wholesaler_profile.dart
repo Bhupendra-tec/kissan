@@ -5,6 +5,7 @@ import '../authentication/screens/change_password_screen.dart';
 import '../../shared/models/user_profile_model.dart';
 import '../../shared/widgets/dark_profile_components.dart';
 import '../kyc/wholesaler/screens/wholesaler_kyc_screen.dart';
+import '../wholesaler/repository/wholesaler_profile_repository_impl.dart';
 import '../wholesaler/viewmodel/wholesaler_profile_viewmodel.dart';
 
 /// Wholesaler Profile Screen (View Layer following strict MVVM architecture).
@@ -15,7 +16,9 @@ class WholesalerProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => WholesalerProfileViewModel(),
+      create: (_) => WholesalerProfileViewModel(
+        repository: WholesalerProfileRepositoryImpl(),
+      ),
       child: const _WholesalerProfileView(),
     );
   }
@@ -30,15 +33,17 @@ class _WholesalerProfileView extends StatefulWidget {
 
 class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
   /// Interactive ImagePicker callback handler
-  void _onImagePicked(String newPath) {
+  void _onImagePicked(String newPath) async {
     final viewModel = Provider.of<WholesalerProfileViewModel>(context, listen: false);
-    viewModel.updateProfileImage(newPath);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Wholesaler profile picture updated!'),
-        backgroundColor: DarkProfileTheme.primaryGreen,
-      ),
-    );
+    final success = await viewModel.updateProfileImage(newPath);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(success ? 'Wholesaler profile picture updated!' : 'Failed to update profile picture'),
+          backgroundColor: success ? DarkProfileTheme.primaryGreen : Colors.redAccent,
+        ),
+      );
+    }
   }
 
   /// Interactive Edit Profile modal bottom sheet
@@ -110,7 +115,7 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () async {
-                      await viewModel.updateProfileData({
+                      final success = await viewModel.updateProfileData({
                         'fullName': nameCtrl.text.trim(),
                         'companyName': companyCtrl.text.trim(),
                         'email': emailCtrl.text.trim(),
@@ -126,9 +131,9 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
                       if (context.mounted) {
                         Navigator.pop(context);
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Wholesaler profile updated successfully!'),
-                            backgroundColor: DarkProfileTheme.primaryGreen,
+                          SnackBar(
+                            content: Text(success ? 'Wholesaler profile updated successfully!' : 'Failed to update profile'),
+                            backgroundColor: success ? DarkProfileTheme.primaryGreen : Colors.redAccent,
                           ),
                         );
                       }

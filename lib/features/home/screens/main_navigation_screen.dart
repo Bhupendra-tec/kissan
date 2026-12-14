@@ -12,6 +12,7 @@ import '../../profile/farmer_profile.dart';
 import '../../profile/wholesaler_profile.dart';
 import '../../wholesaler_dashboard/screens/wholesaler_dashboard_screen.dart';
 import '../../market/screens/marketplace_screen.dart';
+import '../../community/screens/community_feed_screen.dart';
 
 /// Roles a user can pick on the signup screen.
 enum UserRole { farmer, buyer, wholesaler, vet, logisticProvider }
@@ -103,6 +104,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       return const MarketplaceScreen();
     }
 
+    // The Community tab shows the shared community feed for every role.
+    if (selectedIndex == 3) {
+      return SafeArea(
+        child: CommunityFeedScreen(
+          userName: widget.userName,
+          userRoleLabel: widget.userRole?.label,
+        ),
+      );
+    }
+
     const pages = <Widget>[
       _SimplePage(
         title: 'Home',
@@ -116,7 +127,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       ),
     ];
 
-    // Home (index 0) and Community (index 3) use simple placeholder pages.
+    // Home (index 0) and the centre '+' button (index 2) use simple placeholder pages.
     return SafeArea(child: selectedIndex == 0 ? pages[0] : pages[1]);
   }
 

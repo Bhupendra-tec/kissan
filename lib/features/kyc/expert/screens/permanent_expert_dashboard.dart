@@ -9,14 +9,14 @@ import '../../shared/widgets/kyc_dialog.dart';
 import 'expert_kyc_screen.dart';
 
 class _C {
-  static const bg = Color(0xFFF5F8F6);
+  static const bg = Color(0xFFF8FAF9);
   static const card = Colors.white;
-  static const border = Color(0xFFE3EAE6);
-  static const text = Color(0xFF16231C);
-  static const muted = Color(0xFF6F7C75);
+  static const border = Color(0xFFE2E8F0);
+  static const text = Color(0xFF1E293B);
+  static const muted = Color(0xFF64748B);
 
-  static const green = Color(0xFF1E7B4B);
-  static const greenLight = Color(0xFFE6F3EB);
+  static const green = Color(0xFF0F7D3A);
+  static const greenLight = Color(0xFFE8F5E9);
 
   static const red = Color(0xFFD32F2F);
   static const redLight = Color(0xFFFDECEC);
@@ -173,6 +173,90 @@ class _ExpertDashboardPageState extends State<ExpertDashboardPage> {
     );
   }
 
+  void _onFeatureTap(String featureName, bool isRestricted) {
+    if (isRestricted) {
+      _showRestrictedActionDialog();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Opening $featureName...'),
+          backgroundColor: const Color(0xFF0F7D3A),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Widget _buildQuickActionCard({
+    required IconData icon,
+    required Color iconBg,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    required bool isRestricted,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isRestricted
+                ? Colors.orange.withValues(alpha: 0.5)
+                : const Color(0xFFE2E8F0),
+            width: isRestricted ? 1.5 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: iconBg,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, color: iconColor, size: 20),
+                ),
+                if (isRestricted)
+                  const Icon(Icons.lock, size: 14, color: Colors.orange),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              title,
+              style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                  color: Color(0xFF1E293B)),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              style: TextStyle(
+                fontSize: 10,
+                color: isRestricted
+                    ? Colors.orange.shade800
+                    : const Color(0xFF64748B),
+                fontWeight:
+                    isRestricted ? FontWeight.bold : FontWeight.normal,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildStatusBar() {
     return Container(
       color: Colors.black87,
@@ -193,6 +277,24 @@ class _ExpertDashboardPageState extends State<ExpertDashboardPage> {
           _buildStateChip('Submitted', KYCVerificationStatus.submitted),
           const SizedBox(width: 6),
           _buildStateChip('Verified', KYCVerificationStatus.verified),
+          const Spacer(),
+          if (_status != KYCVerificationStatus.verified)
+            GestureDetector(
+              onTap: () => _onStatusTap(KYCVerificationStatus.verified),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF10B981),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Text('Simulate Approval',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold)),
+              ),
+            ),
         ],
       ),
     );
@@ -205,7 +307,7 @@ class _ExpertDashboardPageState extends State<ExpertDashboardPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: isSelected ? KYCDashboardTheme.primaryBlue : Colors.white12,
+          color: isSelected ? _C.green : Colors.white12,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
@@ -230,32 +332,121 @@ class _ExpertDashboardPageState extends State<ExpertDashboardPage> {
         child: Column(
           children: [
             _buildStatusBar(),
-            const SizedBox(height: 8),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                children: [
-                  // KYC Status Alert Banner
-                  KYCStatusAlertBanner(
-                    status: _status,
-                    onClickHere: _openExpertKYCScreen,
-                  ),
-                  const SizedBox(height: 14),
-                  _Header(
-                    name: _displayName,
-                    onDuty: _onDuty && isVerified,
-                    onToggle: () {
-                      if (!isVerified) {
-                        _showRestrictedActionDialog();
-                      } else {
-                        setState(() => _onDuty = !_onDuty);
-                      }
-                    },
-                    isVerified: isVerified,
-                  ),
-                  const SizedBox(height: 16),
-                  const _StatsGrid(),
-                  const SizedBox(height: 20),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // TOP BAR: Kisan Logo, Notification, Profile Avatar
+                    _TopBar(isVerified: isVerified),
+                    const SizedBox(height: 16),
+
+                    // KYC Status Alert Banner
+                    KYCStatusAlertBanner(
+                      status: _status,
+                      onClickHere: _openExpertKYCScreen,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // GREETING & ON-DUTY TOGGLE
+                    _Greeting(
+                      name: _displayName,
+                      onDuty: _onDuty && isVerified,
+                      onToggle: () {
+                        if (!isVerified) {
+                          _showRestrictedActionDialog();
+                        } else {
+                          setState(() => _onDuty = !_onDuty);
+                        }
+                      },
+                      isVerified: isVerified,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // WEATHER CARD
+                    const _WeatherCard(),
+                    const SizedBox(height: 20),
+
+                    // QUICK ACTIONS HEADER
+                    const Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'QUICK ACTIONS',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF1E293B),
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        Text(
+                          'Instant Access',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF0F7D3A),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+
+                    // QUICK ACTIONS GRID (2x2)
+                    GridView.count(
+                      crossAxisCount: 2,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 1.6,
+                      children: [
+                        _buildQuickActionCard(
+                          icon: Icons.medication,
+                          iconBg: const Color(0xFFE8F5E9),
+                          iconColor: const Color(0xFF0F7D3A),
+                          title: 'औषधी सूची',
+                          subtitle: 'Rx Directory',
+                          isRestricted: !isVerified,
+                          onTap: () =>
+                              _onFeatureTap('औषधी सूची', !isVerified),
+                        ),
+                        _buildQuickActionCard(
+                          icon: Icons.camera_alt,
+                          iconBg: const Color(0xFFFFFBEB),
+                          iconColor: const Color(0xFFB45309),
+                          title: 'रोग स्क्यानर',
+                          subtitle: 'AI Plant/Vet',
+                          isRestricted: !isVerified,
+                          onTap: () =>
+                              _onFeatureTap('रोग स्क्यानर', !isVerified),
+                        ),
+                        _buildQuickActionCard(
+                          icon: Icons.description,
+                          iconBg: const Color(0xFFEFF6FF),
+                          iconColor: const Color(0xFF2563EB),
+                          title: 'प्रमाणपत्र',
+                          subtitle: 'NVC Digital ID',
+                          isRestricted: !isVerified,
+                          onTap: () =>
+                              _onFeatureTap('प्रमाणपत्र', !isVerified),
+                        ),
+                        _buildQuickActionCard(
+                          icon: Icons.pin_drop,
+                          iconBg: const Color(0xFFF3E8FF),
+                          iconColor: const Color(0xFF7C3AED),
+                          title: 'गोठ निरीक्षण',
+                          subtitle: '१२ कि.मी. टाढा',
+                          isRestricted: !isVerified,
+                          onTap: () =>
+                              _onFeatureTap('गोठ निरीक्षण', !isVerified),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    const _StatsGrid(),
+                    const SizedBox(height: 20),
                   _SectionHeader(
                     title: 'तत्काल आपतकालीन परामर्श',
                     trailing: GestureDetector(
@@ -317,10 +508,6 @@ class _ExpertDashboardPageState extends State<ExpertDashboardPage> {
                   const SizedBox(height: 10),
                   const _FieldDispatchCard(),
                   const SizedBox(height: 20),
-                  const _SectionHeader(title: 'विशेषज्ञ क्लिनिकल औजारहरू'),
-                  const SizedBox(height: 10),
-                  const _ToolsGrid(),
-                  const SizedBox(height: 20),
                   _SectionHeader(
                     title: 'हालै जारी गरिएका पुर्जी (Recent Rx)',
                     trailing: GestureDetector(
@@ -346,25 +533,23 @@ class _ExpertDashboardPageState extends State<ExpertDashboardPage> {
                   ),
                   const SizedBox(height: 20),
                   const _BalanceCard(),
-                ],
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-    );
+      );
   }
 }
 
 // ---------------------------------------------------------------------------
-// Header
+// Top bar (same arrangement as the farmer/buyer dashboards)
 // ---------------------------------------------------------------------------
-class _Header extends StatelessWidget {
-  final bool onDuty;
-  final VoidCallback onToggle;
-  final String name;
+class _TopBar extends StatelessWidget {
   final bool isVerified;
-  const _Header({required this.name, required this.onDuty, required this.onToggle, required this.isVerified});
+  const _TopBar({required this.isVerified});
 
   @override
   Widget build(BuildContext context) {
@@ -372,57 +557,130 @@ class _Header extends StatelessWidget {
     final hasAvatar =
         avatarPath != null && avatarPath.isNotEmpty && File(avatarPath).existsSync();
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Stack(
+        Row(
           children: [
-            CircleAvatar(
-              radius: 24,
-              backgroundColor: _C.greenLight,
-              backgroundImage: hasAvatar ? FileImage(File(avatarPath)) : null,
-              child:
-                  hasAvatar ? null : const Icon(Icons.person, color: _C.green, size: 28),
-            ),
-            Positioned(
-              right: 0,
-              bottom: 0,
-              child: Container(
-                width: 12,
-                height: 12,
-                decoration: BoxDecoration(
-                  color: onDuty ? _C.green : _C.muted,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
-                ),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: _C.green,
+                borderRadius: BorderRadius.circular(12),
               ),
+              child: const Icon(Icons.eco, color: Colors.white, size: 22),
+            ),
+            const SizedBox(width: 10),
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Kisan',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: _C.text,
+                  ),
+                ),
+                Text(
+                  'Nepal Krishi',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: _C.green,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 18, fontWeight: FontWeight.w800, color: _C.text)),
-                  if (isVerified) ...[
-                    const SizedBox(width: 6),
-                    Container(
+        Row(
+          children: [
+            Stack(
+              children: [
+                IconButton(
+                  onPressed: () {},
+                  icon: const Icon(Icons.notifications_outlined,
+                      color: _C.text),
+                ),
+                Positioned(
+                  right: 12,
+                  top: 12,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: Colors.red,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: 4),
+            Stack(
+              children: [
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: Colors.grey.shade300,
+                  backgroundImage:
+                      hasAvatar ? FileImage(File(avatarPath)) : null,
+                  child: hasAvatar
+                      ? null
+                      : const Icon(Icons.person, color: _C.green, size: 22),
+                ),
+                if (isVerified)
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
                       padding: const EdgeInsets.all(2),
                       decoration: const BoxDecoration(
                         color: Color(0xFF10B981),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.check, size: 10, color: Colors.white),
+                      child: const Icon(Icons.check,
+                          size: 12, color: Colors.white),
                     ),
-                  ],
-                ],
-              ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Greeting (expert name + credential, on-duty toggle on the right)
+// ---------------------------------------------------------------------------
+class _Greeting extends StatelessWidget {
+  final bool onDuty;
+  final VoidCallback onToggle;
+  final String name;
+  final bool isVerified;
+  const _Greeting(
+      {required this.name,
+      required this.onDuty,
+      required this.onToggle,
+      required this.isVerified});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: _C.text)),
               const SizedBox(height: 2),
               const Text('NVC #4128 • वरिष्ठ पशु चिकित्सक तथा बाली विज्ञ (MoALD)',
                   maxLines: 2,
@@ -450,14 +708,18 @@ class _Header extends StatelessWidget {
                   style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: isVerified ? (onDuty ? _C.green : _C.muted) : Colors.orange.shade800),
+                      color: isVerified
+                          ? (onDuty ? _C.green : _C.muted)
+                          : Colors.orange.shade800),
                 ),
                 const SizedBox(width: 6),
                 Container(
                   width: 14,
                   height: 14,
                   decoration: BoxDecoration(
-                    color: isVerified ? (onDuty ? _C.green : _C.muted) : Colors.orange,
+                    color: isVerified
+                        ? (onDuty ? _C.green : _C.muted)
+                        : Colors.orange,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -465,35 +727,110 @@ class _Header extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 8),
-        Stack(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                border: Border.all(color: _C.border),
-              ),
-              child: const Icon(Icons.notifications_none, color: _C.text),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Weather card (same as the farmer/buyer dashboards)
+// ---------------------------------------------------------------------------
+class _WeatherCard extends StatelessWidget {
+  const _WeatherCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF5EE),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
             ),
-            Positioned(
-              right: 9,
-              top: 9,
-              child: Container(
-                width: 9,
-                height: 9,
+            child:
+                const Icon(Icons.wb_sunny_rounded, color: Colors.amber, size: 32),
+          ),
+          const SizedBox(width: 14),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      '26°C',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: _C.text,
+                      ),
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'Partly Cloudy',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: _C.green,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 2),
+                Text(
+                  'Bharatpur Valley • Updated now',
+                  style: TextStyle(fontSize: 11, color: _C.muted),
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: _C.red,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 1.5),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.water_drop, size: 12, color: Colors.blue),
+                    SizedBox(width: 4),
+                    Text('HUM 68%',
+                        style: TextStyle(
+                            fontSize: 10, fontWeight: FontWeight.bold)),
+                  ],
                 ),
               ),
-            ),
-          ],
-        ),
-      ],
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.umbrella, size: 12, color: Colors.blueAccent),
+                    SizedBox(width: 4),
+                    Text('RAIN 20%',
+                        style: TextStyle(
+                            fontSize: 10, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -786,71 +1123,6 @@ class _FieldDispatchCard extends StatelessWidget {
     );
   }
 }
-
-class _ToolsGrid extends StatelessWidget {
-  const _ToolsGrid();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: const [
-        Expanded(
-            child: _ToolButton(
-                icon: Icons.medication,
-                label: 'औषधी सूची',
-                sub: 'Rx Directory')),
-        SizedBox(width: 10),
-        Expanded(
-            child: _ToolButton(
-                icon: Icons.camera_alt,
-                label: 'रोग स्क्यानर',
-                sub: 'AI Plant/Vet')),
-        SizedBox(width: 10),
-        Expanded(
-            child: _ToolButton(
-                icon: Icons.description,
-                label: 'प्रमाणपत्र',
-                sub: 'NVC Digital ID')),
-      ],
-    );
-  }
-}
-
-class _ToolButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String sub;
-  const _ToolButton(
-      {required this.icon, required this.label, required this.sub});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: _C.card,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _C.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: _C.green, size: 22),
-          const SizedBox(height: 8),
-          Text(label,
-              style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: _C.text)),
-          const SizedBox(height: 2),
-          Text(sub,
-              style: const TextStyle(fontSize: 10, color: _C.muted)),
-        ],
-      ),
-    );
-  }
-}
-
 class _RxTile extends StatelessWidget {
   final String id, status, title, subtitle;
   const _RxTile(

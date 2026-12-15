@@ -4,7 +4,9 @@ import '../authentication/presentation/providers/auth_provider.dart';
 import '../authentication/screens/change_password_screen.dart';
 import '../../shared/models/user_profile_model.dart';
 import '../../shared/widgets/dark_profile_components.dart';
+import '../kyc/shared/theme/kyc_theme.dart' show KYCVerificationStatus;
 import '../kyc/wholesaler/screens/wholesaler_kyc_screen.dart';
+import '../kyc/wholesaler/wholesaler_kyc_repository.dart';
 
 /// Wholesaler Profile Screen using reusable components from dark_profile_components.dart & user_profile_model.dart
 class WholesalerProfilePage extends StatefulWidget {
@@ -482,11 +484,14 @@ class _WholesalerProfilePageState extends State<WholesalerProfilePage> {
                         title: const Text('KYC Verification', style: TextStyle(color: DarkProfileTheme.textWhite, fontWeight: FontWeight.bold)),
                         subtitle: const Text('Verify Mandi credentials', style: TextStyle(color: DarkProfileTheme.textMuted, fontSize: 12)),
                         trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: DarkProfileTheme.textMuted),
-                        onTap: () {
-                          Navigator.push(
+                        onTap: () async {
+                          final result = await Navigator.push<KYCVerificationStatus?>(
                             context,
                             MaterialPageRoute(builder: (context) => const WholesalerKYCScreen()),
                           );
+                          if (result != null) {
+                            WholesalerKYCRepository().updateStatus(result);
+                          }
                         },
                       ),
                     ),

@@ -13,6 +13,14 @@ import '../../profile/wholesaler_profile.dart';
 import '../../wholesaler_dashboard/screens/wholesaler_dashboard_screen.dart';
 import '../../market/screens/marketplace_screen.dart';
 import '../../community/screens/community_feed_screen.dart';
+import '../../buyer/screen/make_dashboard/buyer_kyc_repository.dart'
+    as buyer_kyc;
+import '../../farmer/screen/make_dashboard/farmer_kyc_repository.dart'
+    as farmer_kyc;
+import '../../kyc/shared/theme/kyc_theme.dart' show KYCVerificationStatus;
+import '../../kyc/expert/expert_kyc_repository.dart';
+import '../../kyc/wholesaler/wholesaler_kyc_repository.dart';
+import '../../logistics/models/logistics_session.dart' as logistics_session;
 
 /// Roles a user can pick on the signup screen.
 enum UserRole { farmer, buyer, wholesaler, vet, logisticProvider }
@@ -58,6 +66,32 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       widget.userRole == UserRole.wholesaler ||
       widget.userRole == UserRole.buyer ||
       widget.userRole == UserRole.farmer;
+
+  /// Whether the current role's KYC has been verified, from that role's
+  /// KYC store. Every role's dashboard/form syncs its displayed status
+  /// into its store, so a verified user is recognized here; a missing
+  /// role defaults to unverified, so posting stays blocked.
+  bool get _isKycVerified {
+    switch (widget.userRole) {
+      case UserRole.farmer:
+        return farmer_kyc.FarmerKYCRepository().status ==
+            farmer_kyc.KYCVerificationStatus.verified;
+      case UserRole.buyer:
+        return buyer_kyc.BuyerKYCRepository().status ==
+            buyer_kyc.KYCVerificationStatus.verified;
+      case UserRole.vet:
+        return ExpertKYCRepository().status ==
+            KYCVerificationStatus.verified;
+      case UserRole.wholesaler:
+        return WholesalerKYCRepository().status ==
+            KYCVerificationStatus.verified;
+      case UserRole.logisticProvider:
+        return logistics_session.LogisticsSession.instance.kycStatus ==
+            KYCVerificationStatus.verified;
+      case null:
+        return false;
+    }
+  }
 
   Widget _buildProfilePage() {
     switch (widget.userRole) {
@@ -110,6 +144,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         child: CommunityFeedScreen(
           userName: widget.userName,
           userRoleLabel: widget.userRole?.label,
+          isKycVerified: _isKycVerified,
         ),
       );
     }

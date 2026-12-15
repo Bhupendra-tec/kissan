@@ -13,11 +13,24 @@ const _kBlue = Color(0xFF1877F2);
 /// blue, rounded "Create post" button at the top. Tapping it opens the
 /// create-post popup card over this page; posting dismisses the card and
 /// shows a confirmation notification.
+///
+/// Only KYC-verified users may post: when [isKycVerified] is false, tapping
+/// "Create post" does not open the composer and instead shows a
+/// "Your KYC has not been verified" notification.
 class CommunityFeedScreen extends StatefulWidget {
   final String? userName;
   final String? userRoleLabel;
 
-  const CommunityFeedScreen({super.key, this.userName, this.userRoleLabel});
+  /// Whether the current user's KYC has been verified. Defaults to false
+  /// so posting stays blocked until a verified status is passed in.
+  final bool isKycVerified;
+
+  const CommunityFeedScreen({
+    super.key,
+    this.userName,
+    this.userRoleLabel,
+    this.isKycVerified = false,
+  });
 
   @override
   State<CommunityFeedScreen> createState() => _CommunityFeedScreenState();
@@ -25,6 +38,21 @@ class CommunityFeedScreen extends StatefulWidget {
 
 class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   bool _showComposer = false;
+
+  void _onCreatePostPressed() {
+    if (!widget.isKycVerified) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Your KYC has not been verified'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
+    setState(() => _showComposer = true);
+  }
 
   void _handlePost() {
     setState(() => _showComposer = false);
@@ -60,7 +88,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                     ),
                   ),
                   ElevatedButton.icon(
-                    onPressed: () => setState(() => _showComposer = true),
+                    onPressed: _onCreatePostPressed,
                     icon: const Icon(Icons.add_rounded, size: 20),
                     label: const Text('Create post'),
                     style: ElevatedButton.styleFrom(

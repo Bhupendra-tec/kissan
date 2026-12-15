@@ -6,6 +6,7 @@ import '../../../../shared/state/profile_avatar_store.dart';
 import '../../shared/theme/kyc_theme.dart';
 import '../../shared/widgets/kyc_alert_banner.dart';
 import '../../shared/widgets/kyc_dialog.dart';
+import '../expert_kyc_repository.dart';
 import 'expert_kyc_screen.dart';
 
 class _C {
@@ -45,11 +46,17 @@ class _ExpertDashboardPageState extends State<ExpertDashboardPage> {
   bool _onDuty = true;
   late KYCVerificationStatus _status;
   bool _prompted = false;
+  final ExpertKYCRepository _kycRepo = ExpertKYCRepository();
 
   @override
   void initState() {
     super.initState();
-    _status = widget.currentStatus;
+    // An explicitly passed status wins; otherwise restore the shared
+    // status so a previously verified expert stays verified this run.
+    _status = widget.currentStatus != KYCVerificationStatus.unverified
+        ? widget.currentStatus
+        : _kycRepo.status;
+    _kycRepo.updateStatus(_status);
     ProfileAvatarStore.instance.addListener(_onChange);
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybePromptKyc());
   }
@@ -100,6 +107,7 @@ class _ExpertDashboardPageState extends State<ExpertDashboardPage> {
       setState(() {
         _status = result;
       });
+      _kycRepo.updateStatus(result);
       if (result == KYCVerificationStatus.submitted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -120,6 +128,7 @@ class _ExpertDashboardPageState extends State<ExpertDashboardPage> {
 
   void _onStatusTap(KYCVerificationStatus target) {
     setState(() => _status = target);
+    _kycRepo.updateStatus(target);
     if (target == KYCVerificationStatus.verified) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -277,24 +286,6 @@ class _ExpertDashboardPageState extends State<ExpertDashboardPage> {
           _buildStateChip('Submitted', KYCVerificationStatus.submitted),
           const SizedBox(width: 6),
           _buildStateChip('Verified', KYCVerificationStatus.verified),
-          const Spacer(),
-          if (_status != KYCVerificationStatus.verified)
-            GestureDetector(
-              onTap: () => _onStatusTap(KYCVerificationStatus.verified),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF10B981),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Text('Simulate Approval',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold)),
-              ),
-            ),
         ],
       ),
     );

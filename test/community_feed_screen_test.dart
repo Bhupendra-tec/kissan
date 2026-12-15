@@ -7,7 +7,9 @@ void main() {
   testWidgets('shows empty feed, opens create-post card, posting dismisses it '
       'and shows confirmation', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: CommunityFeedScreen())),
+      const MaterialApp(
+        home: Scaffold(body: CommunityFeedScreen(isKycVerified: true)),
+      ),
     );
 
     expect(find.text('Create post'), findsOneWidget);
@@ -31,5 +33,18 @@ void main() {
 
     expect(find.byType(CreatePostCard), findsNothing);
     expect(find.text('Post created successfully'), findsOneWidget);
+  });
+
+  testWidgets('unverified KYC shows notification and does not open composer',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: CommunityFeedScreen())),
+    );
+
+    await tester.tap(find.text('Create post'));
+    await tester.pump();
+
+    expect(find.text('Your KYC has not been verified'), findsOneWidget);
+    expect(find.byType(CreatePostCard), findsNothing);
   });
 }

@@ -102,27 +102,16 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
     if (result != null && mounted) {
       setState(() {
         _status = result;
-        if (LogisticsSession.instance.user != null) {
-          LogisticsSession.instance.update(
-            LogisticsSession.instance.user!.copyWith(kycStatus: result),
-          );
-        }
       });
+      LogisticsSession.instance.setKycStatus(result);
     }
   }
 
   void _onStatusTap(KYCVerificationStatus targetStatus) {
     setState(() {
       _status = targetStatus;
-      if (LogisticsSession.instance.user != null) {
-        LogisticsSession.instance.update(
-          LogisticsSession.instance.user!.copyWith(
-            kycStatus: targetStatus,
-            kycFilled: targetStatus == KYCVerificationStatus.verified,
-          ),
-        );
-      }
     });
+    LogisticsSession.instance.setKycStatus(targetStatus);
 
     if (targetStatus == KYCVerificationStatus.verified) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -280,24 +269,6 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
           _buildStateChip('Submitted', KYCVerificationStatus.submitted),
           const SizedBox(width: 6),
           _buildStateChip('Verified', KYCVerificationStatus.verified),
-          const Spacer(),
-          if (_status != KYCVerificationStatus.verified)
-            GestureDetector(
-              onTap: () => _onStatusTap(KYCVerificationStatus.verified),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF10B981),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Text('Simulate Approval',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold)),
-              ),
-            ),
         ],
       ),
     );

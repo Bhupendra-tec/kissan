@@ -57,7 +57,7 @@ void main() {
       expect(find.text('Nepal Krishi'), findsOneWidget);
       expect(find.text('QUICK ACTIONS'), findsOneWidget);
       expect(find.text('Kathmandu • Updated now'), findsOneWidget);
-      expect(find.text('Simulate Approval'), findsOneWidget);
+      expect(find.text('Simulate Approval'), findsNothing);
 
       // Logistics content preserved, now as quick-action cards.
       expect(find.text('Namaste, Logistics Partner'), findsOneWidget);

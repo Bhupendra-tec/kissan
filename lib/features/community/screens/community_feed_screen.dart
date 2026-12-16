@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../models/community_post_model.dart';
 import '../services/community_post_repository.dart';
 import '../widgets/community_post_card.dart';
+import '../widgets/community_user_search.dart';
 import '../widgets/create_post_card.dart';
 
 const _kGreen = Color(0xFF15963F);
@@ -239,6 +240,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                   ),
                 ],
               ),
+              const SizedBox(height: 12),
+              const CommunityUserSearch(),
+              const SizedBox(height: 12),
               Expanded(
                 child: posts.isEmpty
                     ? _buildEmptyState()

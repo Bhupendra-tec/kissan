@@ -13,6 +13,7 @@ import '../../profile/wholesaler_profile.dart';
 import '../../wholesaler_dashboard/screens/wholesaler_dashboard_screen.dart';
 import '../../market/screens/marketplace_screen.dart';
 import '../../community/screens/community_feed_screen.dart';
+import '../../community/services/community_post_repository.dart';
 import '../../buyer/screen/make_dashboard/buyer_kyc_repository.dart'
     as buyer_kyc;
 import '../../farmer/screen/make_dashboard/farmer_kyc_repository.dart'
@@ -58,6 +59,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   static const int _profileIndex = 4;
 
   int selectedIndex = 0;
+
+  /// The community feed store: one shared, database-backed feed for
+  /// every role, so a post made by any actor (vet, farmer, buyer, ...)
+  /// appears in every other actor's Community tab and survives
+  /// logout/login.
+  final CommunityPostRepository _communityPostRepository =
+      CommunityPostRepository.shared();
 
   /// True when this role has its own full profile screen.
   bool get _hasCustomProfile =>
@@ -145,6 +153,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           userName: widget.userName,
           userRoleLabel: widget.userRole?.label,
           isKycVerified: _isKycVerified,
+          postRepository: _communityPostRepository,
         ),
       );
     }

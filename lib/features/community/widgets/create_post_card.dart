@@ -47,7 +47,13 @@ class _CreatePostCardState extends State<CreatePostCard> {
 
   Future<void> _pickPhotos() async {
     try {
-      final picked = await ImagePicker().pickMultiImage();
+      // Cap size/quality so uploaded photos stay a sensible size for
+      // Firebase Storage / Firestore.
+      final picked = await ImagePicker().pickMultiImage(
+        imageQuality: 80,
+        maxWidth: 1600,
+        maxHeight: 1600,
+      );
       if (picked.isEmpty || !mounted) return;
       final bytes = <Uint8List>[];
       for (final file in picked) {
@@ -63,10 +69,25 @@ class _CreatePostCardState extends State<CreatePostCard> {
   }
 
   void _handlePost() {
+    final title = _titleCtrl.text.trim();
+    final content = _contentCtrl.text.trim();
+    if (title.isEmpty && content.isEmpty && _photoBytes.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Please add a title, content, or photos first'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
     widget.onPost(
       CommunityPost(
-        title: _titleCtrl.text.trim(),
-        content: _contentCtrl.text.trim(),
+        authorName: widget.userName,
+        authorRoleLabel: widget.userRoleLabel,
+        title: title,
+        content: content,
         photoBytes: List.unmodifiable(_photoBytes),
         createdAt: DateTime.now(),
       ),

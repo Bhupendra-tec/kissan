@@ -8,7 +8,7 @@ import '../../experts/screens/vet_profile.dart' show VetProfilePage;
 import '../../logistics/screens/driver_profile.dart' show DriverProfilePage;
 import '../../logistics/screens/permanent_logistics_dashboard.dart' show TransporterDashboardPage;
 import '../../profile/buyer_profile.dart';
-import '../../profile/farmer_profile.dart';
+import '../../profile/farmer/screen/farmer_profile.dart';
 import '../../profile/wholesaler_profile.dart';
 import '../../wholesaler_dashboard/screens/wholesaler_dashboard_screen.dart';
 import '../../market/screens/marketplace_screen.dart';

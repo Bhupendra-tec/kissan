@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../authentication/presentation/providers/auth_provider.dart';
 import '../../authentication/screens/change_password_screen.dart';
+import '../../authentication/screens/auth_wrapper.dart';
 import '../models/logistics_session.dart';
 import '../../../shared/state/profile_avatar_store.dart';
 import '../../../shared/widgets/dark_profile_components.dart' as dark;
@@ -76,6 +77,13 @@ class _DriverProfilePageState extends State<DriverProfilePage> {
                   onPressed: () async {
                     final auth = Provider.of<AuthProvider>(context, listen: false);
                     await auth.logout();
+                    if (context.mounted) {
+                      Navigator.pushAndRemoveUntil(
+                        context,
+                        MaterialPageRoute(builder: (_) => const AuthWrapper()),
+                        (route) => false,
+                      );
+                    }
                   },
                   icon: const Icon(
                     Icons.logout,

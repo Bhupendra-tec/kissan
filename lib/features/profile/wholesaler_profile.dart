@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../authentication/presentation/providers/auth_provider.dart' as auth_prov;
 import '../authentication/screens/change_password_screen.dart';
+import '../authentication/screens/auth_wrapper.dart';
 import '../../shared/models/user_profile_model.dart';
 import '../../shared/widgets/dark_profile_components.dart';
 import '../kyc/shared/screens/universal_kyc_screen.dart';
@@ -319,6 +320,13 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
                         onPressed: () async {
                            final auth = Provider.of<auth_prov.AuthProvider>(context, listen: false);
                            await auth.logout();
+                           if (context.mounted) {
+                             Navigator.pushAndRemoveUntil(
+                               context,
+                               MaterialPageRoute(builder: (_) => const AuthWrapper()),
+                               (route) => false,
+                             );
+                           }
                         },
                         icon: const Icon(
                           Icons.logout,

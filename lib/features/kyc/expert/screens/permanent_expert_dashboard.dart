@@ -1,8 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../../shared/state/profile_avatar_store.dart';
+import '../../../../authentication/presentation/providers/auth_provider.dart';
 import '../../shared/theme/kyc_theme.dart';
 import '../../shared/widgets/kyc_alert_banner.dart';
 import '../../shared/widgets/kyc_dialog.dart';
@@ -51,14 +53,28 @@ class _ExpertDashboardPageState extends State<ExpertDashboardPage> {
   @override
   void initState() {
     super.initState();
-    // An explicitly passed status wins; otherwise restore the shared
-    // status so a previously verified expert stays verified this run.
-    _status = widget.currentStatus != KYCVerificationStatus.unverified
-        ? widget.currentStatus
-        : _kycRepo.status;
-    _kycRepo.updateStatus(_status);
+    // Initialize KYC status from Firestore
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final auth = Provider.of<AuthProvider>(context, listen: false);
+      if (auth.appUser != null) {
+        _kycRepo.initialize(auth.appUser!.uid).then((_) {
+          if (mounted) {
+            setState(() {
+              _status = _kycRepo.status;
+            });
+            _maybePromptKyc();
+          }
+        });
+      } else {
+        // Fallback to widget status or repository status
+        _status = widget.currentStatus != KYCVerificationStatus.unverified
+            ? widget.currentStatus
+            : _kycRepo.status;
+        _kycRepo.updateStatus(_status);
+        _maybePromptKyc();
+      }
+    });
     ProfileAvatarStore.instance.addListener(_onChange);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybePromptKyc());
   }
 
   @override

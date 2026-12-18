@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../kyc/shared/theme/kyc_theme.dart';
 import '../../kyc/shared/widgets/kyc_alert_banner.dart';
 import '../../kyc/shared/widgets/kyc_dialog.dart';
 import '../../kyc/wholesaler/wholesaler_kyc_repository.dart';
 import '../../kyc/shared/screens/universal_kyc_screen.dart';
+import '../../authentication/presentation/providers/auth_provider.dart';
 import 'wholesale_trading_screen.dart';
 import 'price_negotiation_screen.dart';
 import 'wholesale_management_screen.dart';
@@ -18,11 +20,27 @@ class WholesalerDashboardScreen extends StatefulWidget {
 class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
   KYCVerificationStatus _status = KYCVerificationStatus.unverified;
   bool _prompted = false;
+  final WholesalerKYCRepository _kycRepo = WholesalerKYCRepository();
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybePromptKyc());
+    // Initialize KYC status from Firestore
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final auth = Provider.of<AuthProvider>(context, listen: false);
+      if (auth.appUser != null) {
+        _kycRepo.initialize(auth.appUser!.uid).then((_) {
+          if (mounted) {
+            setState(() {
+              _status = _kycRepo.status;
+            });
+            _maybePromptKyc();
+          }
+        });
+      } else {
+        _maybePromptKyc();
+      }
+    });
   }
 
   void _maybePromptKyc() {
@@ -77,7 +95,7 @@ class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
     setState(() {
       _status = newStatus;
     });
-    WholesalerKYCRepository().updateStatus(newStatus);
+    _kycRepo.updateStatus(newStatus);
 
     if (newStatus == KYCVerificationStatus.verified) {
       ScaffoldMessenger.of(context).showSnackBar(

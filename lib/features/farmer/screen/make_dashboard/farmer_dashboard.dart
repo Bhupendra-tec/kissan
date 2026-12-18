@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:kissan/features/kyc/shared/screens/universal_kyc_screen.dart';
 import 'package:kissan/features/kyc/shared/widgets/kyc_dialog.dart';
+import 'package:kissan/features/authentication/presentation/providers/auth_provider.dart';
 import 'farmer_kyc_repository.dart';
 
 class FarmerDashboard extends StatefulWidget {
@@ -18,13 +20,16 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
     super.initState();
     _kycRepo.addListener(_onKycChanged);
 
+    // Initialize KYC status from Firestore
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final auth = Provider.of<AuthProvider>(context, listen: false);
+      if (auth.appUser != null) {
+        _kycRepo.initialize(auth.appUser!.uid);
+      }
+    });
+
     // Show KYC popup on initial load if unverified and not shown yet
-    if (_kycRepo.status == KYCVerificationStatus.unverified && !_kycRepo.hasShownInitialPopup) {
-      _kycRepo.markPopupShown();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _showKYCPopup();
-      });
-    }
+    // This will be checked after initialization in the listener
   }
 
   @override

@@ -1,10 +1,13 @@
-
 import 'package:flutter/material.dart';
+
 
 // Path: lib/features/home/screens/main_navigation_screen.dart
 import 'package:kissan/features/buyer/screen/make_dashboard/buyer_dashboard.dart';
 import 'package:kissan/features/farmer/screen/make_dashboard/farmer_dashboard.dart';
 import '../../kyc/expert/screens/temporary_expert_dashboard.dart';
+
+import '../../add_product/view/add_product_screen.dart';
+
 import '../../experts/screens/vet_profile.dart' show VetProfilePage;
 import '../../logistics/screens/driver_profile.dart' show DriverProfilePage;
 import '../../logistics/screens/logistics_dashboard.dart' show LogisticsDashboard;
@@ -141,9 +144,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         backgroundColor: Colors.white,
         indicatorColor: const Color(0xFFDDF3E3),
         onDestinationSelected: (index) {
-          setState(() {
-            selectedIndex = index;
-          });
+          if (index == 2) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const AddProductScreen()),
+            );
+          } else {
+            setState(() {
+              selectedIndex = index;
+            });
+          }
         },
         destinations: const [
           NavigationDestination(

@@ -183,6 +183,8 @@ class AuthProvider extends ChangeNotifier {
           _appUser = _appUser!.copyWith(emailVerified: _firebaseUser!.emailVerified);
           await _authRepository.updateUserProfile(_appUser!);
         }
+        // Re-fetch user profile from Firestore to get updated KYC status
+        await _fetchAppUser(_firebaseUser!.uid);
       }
       notifyListeners();
     }

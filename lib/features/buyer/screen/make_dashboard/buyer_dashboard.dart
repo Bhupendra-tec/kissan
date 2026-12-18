@@ -153,39 +153,42 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
             Container(
               color: Colors.black87,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Row(
-                children: [
-                  const Text(
-                    'KYC Mode:',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  _buildStateChip('Unverified', KYCVerificationStatus.unverified),
-                  const SizedBox(width: 6),
-                  _buildStateChip('Submitted', KYCVerificationStatus.submitted),
-                  const SizedBox(width: 6),
-                  _buildStateChip('Verified', KYCVerificationStatus.verified),
-                  const Spacer(),
-                  if (!isVerified)
-                    GestureDetector(
-                      onTap: _simulateAdminApproval,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF10B981),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Text(
-                          'Simulate Approval',
-                          style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
-                        ),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    const Text(
+                      'KYC Mode:',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                ],
+                    const SizedBox(width: 8),
+                    _buildStateChip('Unverified', KYCVerificationStatus.unverified),
+                    const SizedBox(width: 6),
+                    _buildStateChip('Submitted', KYCVerificationStatus.submitted),
+                    const SizedBox(width: 6),
+                    _buildStateChip('Verified', KYCVerificationStatus.verified),
+                    const SizedBox(width: 12),
+                    if (!isVerified)
+                      GestureDetector(
+                        onTap: _simulateAdminApproval,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF10B981),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Text(
+                            'Simulate Approval',
+                            style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
 

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../authentication/presentation/providers/auth_provider.dart';
 import '../authentication/screens/change_password_screen.dart';
+import '../authentication/screens/auth_wrapper.dart';
 import 'package:image_picker/image_picker.dart';
 
 // ============================================================ config models
@@ -422,7 +423,12 @@ class _ProfileTemplateState extends State<ProfileTemplate> {
         title: const Text('खाताबाट बाहिरिनुहोस् (Log Out)', style: TextStyle(color: Colors.red)),
         onTap: () async {
           final auth = Provider.of<AuthProvider>(context, listen: false);
+          final nav = Navigator.of(context);
           await auth.logout();
+          nav.pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const AuthWrapper()),
+            (route) => false,
+          );
         },
       ),
     ];

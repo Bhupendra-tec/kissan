@@ -15,6 +15,16 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /community_posts/{postId} {
+      // One feed shared by every signed-in actor: anyone logged in can
+      // read all posts; only KYC-verified users post (enforced in the
+      // app), and posts are created under the author's own uid.
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.authorId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

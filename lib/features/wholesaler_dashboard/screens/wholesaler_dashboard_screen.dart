@@ -3,6 +3,7 @@ import '../../kyc/shared/theme/kyc_theme.dart';
 import '../../kyc/shared/widgets/kyc_alert_banner.dart';
 import '../../kyc/shared/widgets/kyc_dialog.dart';
 import '../../kyc/shared/screens/universal_kyc_screen.dart';
+import '../../kyc/wholesaler/wholesaler_kyc_repository.dart';
 import 'wholesale_trading_screen.dart';
 import 'price_negotiation_screen.dart';
 import 'wholesale_management_screen.dart';
@@ -76,6 +77,7 @@ class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
     setState(() {
       _status = newStatus;
     });
+    WholesalerKYCRepository().updateStatus(newStatus);
 
     if (newStatus == KYCVerificationStatus.verified) {
       ScaffoldMessenger.of(context).showSnackBar(

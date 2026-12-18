@@ -79,17 +79,6 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
     }
   }
 
-  void _simulateAdminApproval() {
-    _kycRepo.updateStatus(KYCVerificationStatus.verified);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('KYC filled successfully. Your buyer account is now verified!'),
-        backgroundColor: Color(0xFF10B981),
-        duration: Duration(seconds: 4),
-      ),
-    );
-  }
-
   void _onFeatureTap(String featureName, bool isRestricted) {
     if (isRestricted) {
       showDialog(
@@ -171,22 +160,6 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                     _buildStateChip('Submitted', KYCVerificationStatus.submitted),
                     const SizedBox(width: 6),
                     _buildStateChip('Verified', KYCVerificationStatus.verified),
-                    const SizedBox(width: 12),
-                    if (!isVerified)
-                      GestureDetector(
-                        onTap: _simulateAdminApproval,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF10B981),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Text(
-                            'Simulate Approval',
-                            style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),

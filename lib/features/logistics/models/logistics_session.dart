@@ -118,6 +118,23 @@ class LogisticsSession extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Persist a KYC status change from the dashboard (state chip or KYC
+  /// form result). Creates a default session user when none exists yet
+  /// (`start()` is not called anywhere in the current app flow), so the
+  /// new status is not lost and other screens can read it via [kycStatus].
+  void setKycStatus(KYCVerificationStatus status) {
+    final current = _user ??
+        const LogisticsUser(
+          name: 'Logistics Partner',
+          role: 'Logistic Provider',
+        );
+    _user = current.copyWith(
+      kycStatus: status,
+      kycFilled: status == KYCVerificationStatus.verified,
+    );
+    notifyListeners();
+  }
+
   void signOut() {
     _user = null;
     notifyListeners();

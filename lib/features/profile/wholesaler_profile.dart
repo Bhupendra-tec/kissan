@@ -6,8 +6,11 @@ import '../authentication/screens/auth_wrapper.dart';
 import '../../shared/models/user_profile_model.dart';
 import '../../shared/widgets/dark_profile_components.dart';
 import '../kyc/shared/screens/universal_kyc_screen.dart';
+import '../kyc/shared/theme/kyc_theme.dart' show KYCVerificationStatus;
+import '../kyc/wholesaler/wholesaler_kyc_repository.dart';
 import '../wholesaler/repository/wholesaler_profile_repository_impl.dart';
 import '../wholesaler/viewmodel/wholesaler_profile_viewmodel.dart';
+
 
 /// Wholesaler Profile Screen (View Layer following strict MVVM architecture).
 /// Observes WholesalerProfileViewModel and delegates all data updates to the ViewModel.
@@ -524,11 +527,14 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
                         title: const Text('KYC Verification', style: TextStyle(color: DarkProfileTheme.textWhite, fontWeight: FontWeight.bold)),
                         subtitle: const Text('Verify Mandi credentials', style: TextStyle(color: DarkProfileTheme.textMuted, fontSize: 12)),
                         trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: DarkProfileTheme.textMuted),
-                        onTap: () {
-                          Navigator.push(
+                        onTap: () async {
+                          final result = await Navigator.push<KYCVerificationStatus?>(
                             context,
                             MaterialPageRoute(builder: (context) => const UniversalKycScreen()),
                           );
+                          if (result != null) {
+                            WholesalerKYCRepository().updateStatus(result);
+                          }
                         },
                       ),
                     ),

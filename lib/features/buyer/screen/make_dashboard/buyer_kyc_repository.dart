@@ -1,21 +1,23 @@
 import 'package:flutter/foundation.dart';
-
-enum KYCVerificationStatus {
-  unverified,
-  submitted,
-  verified,
-}
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../kyc/services/kyc_repository.dart';
 
 class BuyerKYCRepository extends ChangeNotifier {
   static final BuyerKYCRepository _instance = BuyerKYCRepository._internal();
   factory BuyerKYCRepository() => _instance;
   BuyerKYCRepository._internal();
 
+  final KycRepository _kycRepository = KycRepository();
   KYCVerificationStatus _status = KYCVerificationStatus.unverified;
   bool _hasShownInitialPopup = false;
 
   KYCVerificationStatus get status => _status;
   bool get hasShownInitialPopup => _hasShownInitialPopup;
+
+  Future<void> initialize(String userId) async {
+    _status = await _kycRepository.fetchKycStatus(userId);
+    notifyListeners();
+  }
 
   void updateStatus(KYCVerificationStatus newStatus) {
     if (_status != newStatus) {

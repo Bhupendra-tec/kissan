@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:kissan/features/kyc/buyer/screens/buyer_kyc_screen.dart';
+import 'package:kissan/features/kyc/shared/screens/universal_kyc_screen.dart';
 import 'package:kissan/features/kyc/shared/widgets/kyc_dialog.dart';
 import 'buyer_kyc_repository.dart';
 
@@ -59,11 +59,7 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
     final result = await Navigator.push<KYCVerificationStatus?>(
       context,
       MaterialPageRoute(
-        builder: (context) => const BuyerKYCScreen(
-          initialName: 'Sijan Tamang',
-          initialPhone: '9841234567',
-          initialLocation: 'Kathmandu, Nepal',
-        ),
+        builder: (context) => const UniversalKycScreen(),
       ),
     );
 
@@ -130,6 +126,17 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
     }
   }
 
+  void _simulateAdminApproval() {
+    _kycRepo.updateStatus(KYCVerificationStatus.verified);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Admin approval simulated! Buyer KYC verified.'),
+        backgroundColor: Color(0xFF10B981),
+        duration: Duration(seconds: 3),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final status = _kycRepo.status;
@@ -146,23 +153,42 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
             Container(
               color: Colors.black87,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Row(
-                children: [
-                  const Text(
-                    'KYC Mode:',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    const Text(
+                      'KYC Mode:',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  _buildStateChip('Unverified', KYCVerificationStatus.unverified),
-                  const SizedBox(width: 6),
-                  _buildStateChip('Submitted', KYCVerificationStatus.submitted),
-                  const SizedBox(width: 6),
-                  _buildStateChip('Verified', KYCVerificationStatus.verified),
-                ],
+                    const SizedBox(width: 8),
+                    _buildStateChip('Unverified', KYCVerificationStatus.unverified),
+                    const SizedBox(width: 6),
+                    _buildStateChip('Submitted', KYCVerificationStatus.submitted),
+                    const SizedBox(width: 6),
+                    _buildStateChip('Verified', KYCVerificationStatus.verified),
+                    const SizedBox(width: 12),
+                    if (!isVerified)
+                      GestureDetector(
+                        onTap: _simulateAdminApproval,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF10B981),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Text(
+                            'Simulate Approval',
+                            style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
 

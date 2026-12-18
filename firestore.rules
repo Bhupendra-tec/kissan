@@ -19,6 +19,12 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /kyc_submissions/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null && request.auth.uid == userId;
+      allow delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

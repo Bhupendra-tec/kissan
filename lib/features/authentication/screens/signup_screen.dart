@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../presentation/providers/auth_provider.dart';
 import 'login_screen.dart';
+import 'auth_wrapper.dart';
 import '../../home/screens/main_navigation_screen.dart';
 import '../widgets/auth_widgets.dart';
 
@@ -145,23 +146,18 @@ class _SignupScreenState extends State<SignupScreen> {
                 if (!context.mounted) return;
 
                 if (success) {
-                  // Sign out immediately so user must log in manually after registration
-                  await auth.logout();
-
-                  if (!context.mounted) return;
-
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Registration successful! Please log in with your credentials.'),
+                      content: Text('Registration successful! Welcome to Kissan.'),
                       backgroundColor: Color(0xFF15963F),
-                      duration: Duration(seconds: 4),
+                      duration: Duration(seconds: 3),
                     ),
                   );
 
-                  // Navigate to LoginScreen
-                  Navigator.pushReplacement(
+                  Navigator.pushAndRemoveUntil(
                     context,
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                    MaterialPageRoute(builder: (_) => const AuthWrapper()),
+                    (route) => false,
                   );
                 } else if (auth.errorMessage != null) {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -197,9 +193,10 @@ class _SignupScreenState extends State<SignupScreen> {
               auth.signInWithGoogle().then((success) {
                 if (!context.mounted) return;
                 if (success) {
-                  Navigator.pushReplacement(
+                  Navigator.pushAndRemoveUntil(
                     context,
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                    MaterialPageRoute(builder: (_) => const AuthWrapper()),
+                    (route) => false,
                   );
                 } else if (auth.errorMessage != null) {
                   ScaffoldMessenger.of(context).showSnackBar(

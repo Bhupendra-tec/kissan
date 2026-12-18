@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../presentation/providers/auth_provider.dart';
-import 'welcome_screen.dart';
-import 'email_verification_screen.dart';
+import 'login_screen.dart';
 import 'role_selection_screen.dart';
 import '../../home/screens/main_navigation_screen.dart';
 
@@ -21,16 +20,12 @@ class AuthWrapper extends StatelessWidget {
         final appUser = auth.appUser;
 
         if (firebaseUser == null) {
-          return const WelcomeScreen();
+          return const LoginScreen();
         }
 
         // We have a firebase user, but firestore user might be loading
         if (appUser == null) {
-          // If auth is not loading but appUser is still null, it means 
-          // the Firestore fetch failed (e.g. broken old session or security rule rejection).
-          // We trigger logout in the AuthProvider stream listener, but until it resolves,
-          // we can just render the welcome screen to break the infinite rendering loop.
-          return const WelcomeScreen();
+          return const LoginScreen();
         }
 
         // Email Verification check (if registered via email)

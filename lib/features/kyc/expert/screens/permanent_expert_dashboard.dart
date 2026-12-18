@@ -7,7 +7,7 @@ import '../../shared/theme/kyc_theme.dart';
 import '../../shared/widgets/kyc_alert_banner.dart';
 import '../../shared/widgets/kyc_dialog.dart';
 import '../expert_kyc_repository.dart';
-import 'expert_kyc_screen.dart';
+import '../../shared/screens/universal_kyc_screen.dart';
 
 class _C {
   static const bg = Color(0xFFF8FAF9);
@@ -99,7 +99,7 @@ class _ExpertDashboardPageState extends State<ExpertDashboardPage> {
     final result = await Navigator.push<KYCVerificationStatus?>(
       context,
       MaterialPageRoute(
-        builder: (context) => const ExpertKYCScreen(),
+        builder: (context) => const UniversalKycScreen(),
       ),
     );
 

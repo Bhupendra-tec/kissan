@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../kyc/shared/theme/kyc_theme.dart';
 import '../../kyc/shared/widgets/kyc_alert_banner.dart';
 import '../../kyc/shared/widgets/kyc_dialog.dart';
-import '../../kyc/wholesaler/screens/wholesaler_kyc_screen.dart';
+import '../../kyc/shared/screens/universal_kyc_screen.dart';
 import 'wholesale_trading_screen.dart';
 import 'price_negotiation_screen.dart';
 import 'wholesale_management_screen.dart';
@@ -52,7 +52,7 @@ class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
     final result = await Navigator.push<KYCVerificationStatus?>(
       context,
       MaterialPageRoute(
-        builder: (context) => const WholesalerKYCScreen(),
+        builder: (context) => const UniversalKycScreen(),
       ),
     );
 

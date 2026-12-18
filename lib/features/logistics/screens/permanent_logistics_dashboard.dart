@@ -7,7 +7,7 @@ import '../../kyc/shared/theme/kyc_theme.dart';
 import '../../kyc/shared/widgets/kyc_alert_banner.dart';
 import '../../kyc/shared/widgets/kyc_dialog.dart';
 import '../models/logistics_session.dart';
-import 'logistics_kyc_screen.dart';
+import '../../kyc/shared/screens/universal_kyc_screen.dart';
 
 class _C {
   static const bg = Color(0xFFF5F8F6);
@@ -97,7 +97,7 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
   Future<void> _openKyc() async {
     final result = await Navigator.push<KYCVerificationStatus?>(
       context,
-      MaterialPageRoute(builder: (_) => const LogisticsKycScreen()),
+      MaterialPageRoute(builder: (_) => const UniversalKycScreen()),
     );
     if (result != null && mounted) {
       setState(() {

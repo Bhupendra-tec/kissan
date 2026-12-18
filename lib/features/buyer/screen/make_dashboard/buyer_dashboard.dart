@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:kissan/features/kyc/buyer/screens/buyer_kyc_screen.dart';
+import 'package:kissan/features/kyc/shared/screens/universal_kyc_screen.dart';
 import 'package:kissan/features/kyc/shared/widgets/kyc_dialog.dart';
 import 'buyer_kyc_repository.dart';
 
@@ -59,11 +59,7 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
     final result = await Navigator.push<KYCVerificationStatus?>(
       context,
       MaterialPageRoute(
-        builder: (context) => const BuyerKYCScreen(
-          initialName: 'Sijan Tamang',
-          initialPhone: '9841234567',
-          initialLocation: 'Kathmandu, Nepal',
-        ),
+        builder: (context) => const UniversalKycScreen(),
       ),
     );
 

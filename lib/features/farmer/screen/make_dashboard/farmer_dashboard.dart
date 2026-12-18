@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:kissan/features/kyc/farmer/screens/farmer_kyc_screen.dart';
+import 'package:kissan/features/kyc/shared/screens/universal_kyc_screen.dart';
 import 'package:kissan/features/kyc/shared/widgets/kyc_dialog.dart';
 import 'farmer_kyc_repository.dart';
 
@@ -59,11 +59,7 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
     final result = await Navigator.push<KYCVerificationStatus?>(
       context,
       MaterialPageRoute(
-        builder: (context) => const FarmerKYCScreen(
-          initialName: 'Ram Bahadur Thapa',
-          initialPhone: '9841234567',
-          initialLocation: 'Chitwan, Nepal',
-        ),
+        builder: (context) => const UniversalKycScreen(),
       ),
     );
 

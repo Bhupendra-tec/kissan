@@ -7,18 +7,18 @@ import '../../kyc/shared/theme/kyc_theme.dart';
 import '../../kyc/shared/widgets/kyc_alert_banner.dart';
 import '../../kyc/shared/widgets/kyc_dialog.dart';
 import '../models/logistics_session.dart';
-import 'logistics_kyc_screen.dart';
+import '../../kyc/shared/screens/universal_kyc_screen.dart';
 
 class _C {
-  static const bg = Color(0xFFF5F8F6);
+  static const bg = Color(0xFFF8FAF9);
   static const card = Colors.white;
-  static const border = Color(0xFFE3EAE6);
-  static const text = Color(0xFF16231C);
-  static const muted = Color(0xFF6F7C75);
+  static const border = Color(0xFFE2E8F0);
+  static const text = Color(0xFF1E293B);
+  static const muted = Color(0xFF64748B);
 
-  static const green = Color(0xFF1E7B4B);
-  static const greenDark = Color(0xFF14613A);
-  static const greenLight = Color(0xFFE6F3EB);
+  static const green = Color(0xFF0F7D3A);
+  static const greenDark = Color(0xFF0F7D3A);
+  static const greenLight = Color(0xFFE8F5E9);
 
   static const red = Color(0xFFD32F2F);
   static const orange = Color(0xFFE8890C);
@@ -97,32 +97,21 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
   Future<void> _openKyc() async {
     final result = await Navigator.push<KYCVerificationStatus?>(
       context,
-      MaterialPageRoute(builder: (_) => const LogisticsKycScreen()),
+      MaterialPageRoute(builder: (_) => const UniversalKycScreen()),
     );
     if (result != null && mounted) {
       setState(() {
         _status = result;
-        if (LogisticsSession.instance.user != null) {
-          LogisticsSession.instance.update(
-            LogisticsSession.instance.user!.copyWith(kycStatus: result),
-          );
-        }
       });
+      LogisticsSession.instance.setKycStatus(result);
     }
   }
 
   void _onStatusTap(KYCVerificationStatus targetStatus) {
     setState(() {
       _status = targetStatus;
-      if (LogisticsSession.instance.user != null) {
-        LogisticsSession.instance.update(
-          LogisticsSession.instance.user!.copyWith(
-            kycStatus: targetStatus,
-            kycFilled: targetStatus == KYCVerificationStatus.verified,
-          ),
-        );
-      }
     });
+    LogisticsSession.instance.setKycStatus(targetStatus);
 
     if (targetStatus == KYCVerificationStatus.verified) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -176,6 +165,90 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
     );
   }
 
+  void _onFeatureTap(String featureName, bool isRestricted) {
+    if (isRestricted) {
+      _showRestrictedActionDialog();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Opening $featureName...'),
+          backgroundColor: const Color(0xFF0F7D3A),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Widget _buildQuickActionCard({
+    required IconData icon,
+    required Color iconBg,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    required bool isRestricted,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isRestricted
+                ? Colors.orange.withValues(alpha: 0.5)
+                : const Color(0xFFE2E8F0),
+            width: isRestricted ? 1.5 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: iconBg,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, color: iconColor, size: 20),
+                ),
+                if (isRestricted)
+                  const Icon(Icons.lock, size: 14, color: Colors.orange),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              title,
+              style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                  color: Color(0xFF1E293B)),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              style: TextStyle(
+                fontSize: 10,
+                color: isRestricted
+                    ? Colors.orange.shade800
+                    : const Color(0xFF64748B),
+                fontWeight:
+                    isRestricted ? FontWeight.bold : FontWeight.normal,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildStatusBar() {
     return Container(
       color: Colors.black87,
@@ -208,7 +281,7 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: isSelected ? KYCDashboardTheme.primaryBlue : Colors.white12,
+          color: isSelected ? _C.green : Colors.white12,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
@@ -233,40 +306,123 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
         child: Column(
           children: [
             _buildStatusBar(),
-            const SizedBox(height: 8),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                children: [
-                  // KYC Status Alert Banner
-                  KYCStatusAlertBanner(
-                    status: _status,
-                    onClickHere: _openKyc,
-                  ),
-                  const SizedBox(height: 14),
-                  _TopBar(name: _displayName),
-                  const SizedBox(height: 14),
-                  _ProfileCard(
-                    name: _displayName,
-                    online: _online && isVerified,
-                    onToggle: (v) {
-                      if (!isVerified) {
-                        _showRestrictedActionDialog();
-                      } else {
-                        setState(() => _online = v);
-                      }
-                    },
-                    isVerified: isVerified,
-                  ),
-                  const SizedBox(height: 12),
-                  const _StatsGrid(),
-                  const SizedBox(height: 16),
-                  const _ActiveMissionCard(),
-                  const SizedBox(height: 20),
-                  const _SectionHeader(title: 'Highway Operations'),
-                  const SizedBox(height: 10),
-                  const _HighwayOps(),
-                  const SizedBox(height: 20),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // TOP BAR: Kisan Logo, Notification, Profile Avatar
+                    _TopBar(isVerified: isVerified),
+                    const SizedBox(height: 16),
+
+                    // KYC Status Alert Banner
+                    KYCStatusAlertBanner(
+                      status: _status,
+                      onClickHere: _openKyc,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // GREETING & ONLINE PILL
+                    _Greeting(name: _displayName),
+                    const SizedBox(height: 16),
+
+                    _ProfileCard(
+                      name: _displayName,
+                      online: _online && isVerified,
+                      onToggle: (v) {
+                        if (!isVerified) {
+                          _showRestrictedActionDialog();
+                        } else {
+                          setState(() => _online = v);
+                        }
+                      },
+                      isVerified: isVerified,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // WEATHER CARD
+                    const _WeatherCard(),
+                    const SizedBox(height: 20),
+
+                    // QUICK ACTIONS HEADER
+                    const Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'QUICK ACTIONS',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF1E293B),
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        Text(
+                          'Instant Access',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF0F7D3A),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+
+                    // QUICK ACTIONS GRID (2x2)
+                    GridView.count(
+                      crossAxisCount: 2,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 1.6,
+                      children: [
+                        _buildQuickActionCard(
+                          icon: Icons.local_gas_station,
+                          iconBg: const Color(0xFFE8F5E9),
+                          iconColor: const Color(0xFF0F7D3A),
+                          title: 'Fuel Log',
+                          subtitle: 'Rebate Stations',
+                          isRestricted: false,
+                          onTap: () => _onFeatureTap('Fuel Log', false),
+                        ),
+                        _buildQuickActionCard(
+                          icon: Icons.local_police,
+                          iconBg: const Color(0xFFFFFBEB),
+                          iconColor: const Color(0xFFB45309),
+                          title: 'NVC Helpline',
+                          subtitle: 'Highway Support',
+                          isRestricted: false,
+                          onTap: () => _onFeatureTap('NVC Helpline', false),
+                        ),
+                        _buildQuickActionCard(
+                          icon: Icons.receipt_long,
+                          iconBg: const Color(0xFFEFF6FF),
+                          iconColor: const Color(0xFF2563EB),
+                          title: 'Toll Pass',
+                          subtitle: 'Fastag e-Wallet',
+                          isRestricted: false,
+                          onTap: () => _onFeatureTap('Toll Pass', false),
+                        ),
+                        _buildQuickActionCard(
+                          icon: Icons.local_shipping_outlined,
+                          iconBg: const Color(0xFFF3E8FF),
+                          iconColor: const Color(0xFF7C3AED),
+                          title: 'Freight Bids',
+                          subtitle: 'See All (8)',
+                          isRestricted: !isVerified,
+                          onTap: () =>
+                              _onFeatureTap('Freight Bids', !isVerified),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    const _StatsGrid(),
+                    const SizedBox(height: 20),
+                    const _ActiveMissionCard(),
+                    const SizedBox(height: 20),
                   _SectionHeader(
                     title: 'Available Freight Bids',
                     subtitle: 'Onboard & Ready Freight Queue',
@@ -345,22 +501,23 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
                     subtitle: '14 Oct 2023 • Cleared Receivable',
                     amount: '+NPR 6,400',
                   ),
-                ],
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-    );
+      );
   }
 }
 
 // ---------------------------------------------------------------------------
-// Top bar + profile
+// Top bar (same arrangement as the farmer/buyer dashboards)
 // ---------------------------------------------------------------------------
 class _TopBar extends StatelessWidget {
-  final String name;
-  const _TopBar({required this.name});
+  final bool isVerified;
+  const _TopBar({required this.isVerified});
 
   @override
   Widget build(BuildContext context) {
@@ -368,16 +525,113 @@ class _TopBar extends StatelessWidget {
     final hasAvatar =
         avatarPath != null && avatarPath.isNotEmpty && File(avatarPath).existsSync();
     return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        CircleAvatar(
-          radius: 18,
-          backgroundColor: _C.greenLight,
-          backgroundImage: hasAvatar ? FileImage(File(avatarPath)) : null,
-          child: hasAvatar
-              ? null
-              : const Icon(Icons.local_shipping, color: _C.green, size: 20),
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: _C.green,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.eco, color: Colors.white, size: 22),
+            ),
+            const SizedBox(width: 10),
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Kisan',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: _C.text,
+                  ),
+                ),
+                Text(
+                  'Nepal Krishi',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: _C.green,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
-        const SizedBox(width: 10),
+        Row(
+          children: [
+            Stack(
+              children: [
+                IconButton(
+                  onPressed: () {},
+                  icon: const Icon(Icons.notifications_outlined,
+                      color: _C.text),
+                ),
+                Positioned(
+                  right: 12,
+                  top: 12,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: Colors.red,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: 4),
+            Stack(
+              children: [
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: Colors.grey.shade300,
+                  backgroundImage:
+                      hasAvatar ? FileImage(File(avatarPath)) : null,
+                  child: hasAvatar
+                      ? null
+                      : const Icon(Icons.local_shipping,
+                          color: _C.green, size: 22),
+                ),
+                if (isVerified)
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF10B981),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.check,
+                          size: 12, color: Colors.white),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Greeting (transporter name, ONLINE pill on the right)
+// ---------------------------------------------------------------------------
+class _Greeting extends StatelessWidget {
+  final String name;
+  const _Greeting({required this.name});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -386,9 +640,10 @@ class _TopBar extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
                       color: _C.text)),
+              const SizedBox(height: 2),
               const Text('NVC Active',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -396,53 +651,110 @@ class _TopBar extends StatelessWidget {
             ],
           ),
         ),
-        const _Pill(text: 'ONLINE', color: _C.green, icon: Icons.circle),
         const SizedBox(width: 8),
-        _RoundIcon(icon: Icons.notifications_none, showDot: true, onTap: () {}),
-        const SizedBox(width: 6),
-        _RoundIcon(icon: Icons.menu, onTap: () {}),
+        const _Pill(text: 'ONLINE', color: _C.green, icon: Icons.circle),
       ],
     );
   }
 }
 
-class _RoundIcon extends StatelessWidget {
-  final IconData icon;
-  final bool showDot;
-  final VoidCallback onTap;
-  const _RoundIcon(
-      {required this.icon, required this.onTap, this.showDot = false});
+// ---------------------------------------------------------------------------
+// Weather card (same as the farmer/buyer dashboards)
+// ---------------------------------------------------------------------------
+class _WeatherCard extends StatelessWidget {
+  const _WeatherCard();
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Stack(
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF5EE),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
         children: [
           Container(
-            width: 36,
-            height: 36,
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: Colors.white,
-              shape: BoxShape.circle,
-              border: Border.all(color: _C.border),
+              borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(icon, size: 20, color: _C.text),
+            child:
+                const Icon(Icons.wb_sunny_rounded, color: Colors.amber, size: 32),
           ),
-          if (showDot)
-            Positioned(
-              right: 8,
-              top: 8,
-              child: Container(
-                width: 8,
-                height: 8,
+          const SizedBox(width: 14),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      '24°C',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: _C.text,
+                      ),
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'Partly Cloudy',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: _C.green,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 2),
+                Text(
+                  'Kathmandu • Updated now',
+                  style: TextStyle(fontSize: 11, color: _C.muted),
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: _C.red,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 1.5),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.water_drop, size: 12, color: Colors.blue),
+                    SizedBox(width: 4),
+                    Text('HUM 62%',
+                        style: TextStyle(
+                            fontSize: 10, fontWeight: FontWeight.bold)),
+                  ],
                 ),
               ),
-            ),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.umbrella, size: 12, color: Colors.blueAccent),
+                    SizedBox(width: 4),
+                    Text('RAIN 10%',
+                        style: TextStyle(
+                            fontSize: 10, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -766,70 +1078,6 @@ class _ActiveMissionCard extends StatelessWidget {
   }
 }
 
-class _HighwayOps extends StatelessWidget {
-  const _HighwayOps();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: const [
-        Expanded(
-            child: _OpButton(
-                icon: Icons.local_gas_station,
-                label: 'Fuel Log',
-                sub: 'Rebate Stations')),
-        SizedBox(width: 10),
-        Expanded(
-            child: _OpButton(
-                icon: Icons.local_police,
-                label: 'NVC Helpline',
-                sub: 'Highway Support')),
-        SizedBox(width: 10),
-        Expanded(
-            child: _OpButton(
-                icon: Icons.receipt_long,
-                label: 'Toll Pass',
-                sub: 'Fastag e-Wallet')),
-      ],
-    );
-  }
-}
-
-class _OpButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String sub;
-  const _OpButton(
-      {required this.icon, required this.label, required this.sub});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: _C.card,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _C.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: _C.green, size: 22),
-          const SizedBox(height: 8),
-          Text(label,
-              style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: _C.text)),
-          const SizedBox(height: 2),
-          Text(sub,
-              style: const TextStyle(fontSize: 10, color: _C.muted)),
-        ],
-      ),
-    );
-  }
-}
-
 class _BidCard extends StatelessWidget {
   final String title;
   final String? meta;
@@ -1147,20 +1395,23 @@ class _SectionHeader extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title,
-                style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: _C.text)),
-            if (subtitle != null) ...[
-              const SizedBox(height: 2),
-              Text(subtitle!,
-                  style: const TextStyle(fontSize: 11, color: _C.muted)),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title.toUpperCase(),
+                  style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: _C.text,
+                      letterSpacing: 0.5)),
+              if (subtitle != null) ...[
+                const SizedBox(height: 2),
+                Text(subtitle!,
+                    style: const TextStyle(fontSize: 11, color: _C.muted)),
+              ],
             ],
-          ],
+          ),
         ),
         if (trailing != null) trailing!,
       ],

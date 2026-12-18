@@ -4,6 +4,7 @@ import '../../../shared/widgets/app_bottom_nav_bar.dart';
 import 'package:kissan/features/buyer/screen/make_dashboard/buyer_dashboard.dart';
 import 'package:kissan/features/farmer/screen/make_dashboard/farmer_dashboard.dart';
 import '../../kyc/expert/screens/permanent_expert_dashboard.dart' show ExpertDashboardPage;
+import '../../add_product/view/add_product_screen.dart';
 import '../../experts/screens/vet_profile.dart' show VetProfilePage;
 import '../../logistics/screens/driver_profile.dart' show DriverProfilePage;
 import '../../logistics/screens/permanent_logistics_dashboard.dart' show TransporterDashboardPage;
@@ -12,6 +13,16 @@ import '../../profile/farmer/screen/farmer_profile.dart';
 import '../../profile/wholesaler_profile.dart';
 import '../../wholesaler_dashboard/screens/wholesaler_dashboard_screen.dart';
 import '../../market/screens/marketplace_screen.dart';
+import '../../community/screens/community_feed_screen.dart';
+import '../../community/services/community_post_repository.dart';
+import '../../buyer/screen/make_dashboard/buyer_kyc_repository.dart'
+    as buyer_kyc;
+import '../../farmer/screen/make_dashboard/farmer_kyc_repository.dart'
+    as farmer_kyc;
+import '../../kyc/shared/theme/kyc_theme.dart' show KYCVerificationStatus;
+import '../../kyc/expert/expert_kyc_repository.dart';
+import '../../kyc/wholesaler/wholesaler_kyc_repository.dart';
+import '../../logistics/models/logistics_session.dart' as logistics_session;
 
 /// Roles a user can pick on the signup screen.
 enum UserRole { farmer, buyer, wholesaler, vet, logisticProvider }
@@ -50,6 +61,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   int selectedIndex = 0;
 
+  /// The community feed store: one shared, database-backed feed for
+  /// every role, so a post made by any actor (vet, farmer, buyer, ...)
+  /// appears in every other actor's Community tab and survives
+  /// logout/login.
+  final CommunityPostRepository _communityPostRepository =
+      CommunityPostRepository.shared();
+
   /// True when this role has its own full profile screen.
   bool get _hasCustomProfile =>
       widget.userRole == UserRole.vet ||
@@ -57,6 +75,32 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       widget.userRole == UserRole.wholesaler ||
       widget.userRole == UserRole.buyer ||
       widget.userRole == UserRole.farmer;
+
+  /// Whether the current role's KYC has been verified, from that role's
+  /// KYC store. Every role's dashboard/form syncs its displayed status
+  /// into its store, so a verified user is recognized here; a missing
+  /// role defaults to unverified, so posting stays blocked.
+  bool get _isKycVerified {
+    switch (widget.userRole) {
+      case UserRole.farmer:
+        return farmer_kyc.FarmerKYCRepository().status ==
+            farmer_kyc.KYCVerificationStatus.verified;
+      case UserRole.buyer:
+        return buyer_kyc.BuyerKYCRepository().status ==
+            buyer_kyc.KYCVerificationStatus.verified;
+      case UserRole.vet:
+        return ExpertKYCRepository().status ==
+            KYCVerificationStatus.verified;
+      case UserRole.wholesaler:
+        return WholesalerKYCRepository().status ==
+            KYCVerificationStatus.verified;
+      case UserRole.logisticProvider:
+        return logistics_session.LogisticsSession.instance.kycStatus ==
+            KYCVerificationStatus.verified;
+      case null:
+        return false;
+    }
+  }
 
   Widget _buildProfilePage() {
     switch (widget.userRole) {
@@ -103,6 +147,18 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       return const MarketplaceScreen();
     }
 
+    // The Community tab shows the shared community feed for every role.
+    if (selectedIndex == 3) {
+      return SafeArea(
+        child: CommunityFeedScreen(
+          userName: widget.userName,
+          userRoleLabel: widget.userRole?.label,
+          isKycVerified: _isKycVerified,
+          postRepository: _communityPostRepository,
+        ),
+      );
+    }
+
     const pages = <Widget>[
       _SimplePage(
         title: 'Home',
@@ -116,7 +172,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       ),
     ];
 
-    // Home (index 0) and Community (index 3) use simple placeholder pages.
+    // Home (index 0) and the centre '+' button (index 2) use simple placeholder pages.
     return SafeArea(child: selectedIndex == 0 ? pages[0] : pages[1]);
   }
 
@@ -127,9 +183,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       bottomNavigationBar: AppBottomNavBar(
         currentIndex: selectedIndex,
         onDestinationSelected: (index) {
-          setState(() {
-            selectedIndex = index;
-          });
+          if (index == 2) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const AddProductScreen()),
+            );
+          } else {
+            setState(() {
+              selectedIndex = index;
+            });
+          }
         },
       ),
     );

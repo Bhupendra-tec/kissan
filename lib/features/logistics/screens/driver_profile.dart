@@ -1,7 +1,12 @@
 // Path: lib/features/logistics/screens/driver_profile.dart
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../authentication/presentation/providers/auth_provider.dart';
+import '../../authentication/screens/change_password_screen.dart';
+import '../../authentication/screens/auth_wrapper.dart';
 import '../models/logistics_session.dart';
+import '../../../shared/state/profile_avatar_store.dart';
 import '../../../shared/widgets/dark_profile_components.dart' as dark;
 
 class DriverProfilePage extends StatefulWidget {
@@ -16,6 +21,7 @@ class _DriverProfilePageState extends State<DriverProfilePage> {
   void initState() {
     super.initState();
     LogisticsSession.instance.addListener(_onChange);
+    ProfileAvatarStore.instance.addListener(_onChange);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (LogisticsSession.instance.isKycFilled) {
         Future.delayed(const Duration(milliseconds: 400), () {
@@ -35,6 +41,7 @@ class _DriverProfilePageState extends State<DriverProfilePage> {
   @override
   void dispose() {
     LogisticsSession.instance.removeListener(_onChange);
+    ProfileAvatarStore.instance.removeListener(_onChange);
     super.dispose();
   }
 
@@ -46,7 +53,9 @@ class _DriverProfilePageState extends State<DriverProfilePage> {
   Widget build(BuildContext context) {
     final verified = LogisticsSession.instance.isKycFilled;
     final user = LogisticsSession.instance.user;
-    final name = (user?.name.isNotEmpty ?? false) ? user!.name : 'Bikash Tamang';
+    final rawName =
+        (user?.name.isNotEmpty ?? false) ? user!.name.trim() : 'Bikash Tamang';
+    final name = rawName[0].toUpperCase() + rawName.substring(1);
     final role = verified
         ? (user?.vehicleType.isNotEmpty == true ? user!.vehicleType : 'कोल्ड-चेन ट्रक चालक तथा ढुवानी साझेदार')
         : 'KYC Pending';
@@ -59,12 +68,39 @@ class _DriverProfilePageState extends State<DriverProfilePage> {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 16, right: 16, top: 10),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: IconButton(
+                  tooltip: 'Log Out',
+                  onPressed: () async {
+                    final auth = Provider.of<AuthProvider>(context, listen: false);
+                    await auth.logout();
+                    if (context.mounted) {
+                      Navigator.pushAndRemoveUntil(
+                        context,
+                        MaterialPageRoute(builder: (_) => const AuthWrapper()),
+                        (route) => false,
+                      );
+                    }
+                  },
+                  icon: const Icon(
+                    Icons.logout,
+                    color: Colors.redAccent,
+                    size: 24,
+                  ),
+                ),
+              ),
+            ),
             dark.DarkBannerCard(
+              avatarPath: ProfileAvatarStore.instance.avatarPath,
               name: name,
               role: role,
               location: address,
               isVerified: verified,
               onEditPressed: () {},
+              onImagePicked: (path) => ProfileAvatarStore.instance.setAvatar(path),
               stats: verified ? [
                 dark.StatItem(icon: Icons.workspace_premium, value: '6+ वर्ष', label: 'अनुभव'),
                 dark.StatItem(icon: Icons.local_shipping_outlined, value: '२,३१०+', label: 'ढुवानी'),
@@ -260,10 +296,17 @@ class _DriverProfilePageState extends State<DriverProfilePage> {
             ),
           ),
           const Divider(color: dark.DarkProfileTheme.dividerDark, height: 1),
-          ListTile(
-            leading: const Icon(Icons.logout, color: Colors.red),
-            title: const Text('खाताबाट बाहिरिनुहोस् (Log Out)', style: TextStyle(color: Colors.red)),
-            onTap: () {},
+          Builder(
+            builder: (context) => ListTile(
+              leading: const Icon(Icons.lock_outline, color: Colors.blueGrey),
+              title: const Text('पासवर्ड परिवर्तन गर्नुहोस् (Change Password)'),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const ChangePasswordScreen()),
+                );
+              },
+            ),
           ),
         ],
       ),

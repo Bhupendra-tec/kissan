@@ -5,6 +5,7 @@ import '../../shared/widgets/kyc_alert_banner.dart';
 import '../../shared/widgets/kyc_dialog.dart';
 import '../../shared/widgets/kyc_header.dart';
 import '../../shared/widgets/kyc_metrics.dart';
+import '../wholesaler_kyc_repository.dart';
 import 'wholesaler_kyc_screen.dart';
 
 /// Temporary Wholesaler Dashboard UI demonstrating KYC Verification Flow for Wholesalers.
@@ -25,11 +26,17 @@ class TemporaryWholesalerDashboard extends StatefulWidget {
 class _TemporaryWholesalerDashboardState
     extends State<TemporaryWholesalerDashboard> {
   late KYCVerificationStatus _status;
+  final WholesalerKYCRepository _kycRepo = WholesalerKYCRepository();
 
   @override
   void initState() {
     super.initState();
-    _status = widget.initialStatus;
+    // An explicitly passed status wins; otherwise restore the shared
+    // status so a previously verified wholesaler stays verified this run.
+    _status = widget.initialStatus != KYCVerificationStatus.unverified
+        ? widget.initialStatus
+        : _kycRepo.status;
+    _kycRepo.updateStatus(_status);
 
     // Automatically show KYC verification popup modal on load if unverified
     if (_status == KYCVerificationStatus.unverified) {
@@ -67,6 +74,7 @@ class _TemporaryWholesalerDashboardState
       setState(() {
         _status = result;
       });
+      _kycRepo.updateStatus(result);
     }
   }
 
@@ -74,6 +82,7 @@ class _TemporaryWholesalerDashboardState
     setState(() {
       _status = newStatus;
     });
+    _kycRepo.updateStatus(newStatus);
 
     if (newStatus == KYCVerificationStatus.verified) {
       ScaffoldMessenger.of(context).showSnackBar(

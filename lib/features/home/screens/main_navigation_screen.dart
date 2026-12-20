@@ -1,20 +1,28 @@
 import 'package:flutter/material.dart';
 
-
-// Path: lib/features/home/screens/main_navigation_screen.dart
-import 'package:kissan/features/buyer/screen/make_dashboard/buyer_dashboard.dart';
-import 'package:kissan/features/farmer/screen/make_dashboard/farmer_dashboard.dart';
-import '../../kyc/expert/screens/temporary_expert_dashboard.dart';
-
+import '../../../shared/widgets/app_bottom_nav_bar.dart';
 import '../../add_product/view/add_product_screen.dart';
-
+import '../../buyer/screen/make_dashboard/buyer_dashboard.dart';
+import '../../farmer/screen/make_dashboard/farmer_dashboard.dart';
+import '../../kyc/expert/screens/permanent_expert_dashboard.dart' show ExpertDashboardPage;
 import '../../experts/screens/vet_profile.dart' show VetProfilePage;
 import '../../logistics/screens/driver_profile.dart' show DriverProfilePage;
-import '../../logistics/screens/logistics_dashboard.dart' show LogisticsDashboard;
+import '../../logistics/screens/permanent_logistics_dashboard.dart' show TransporterDashboardPage;
 import '../../profile/buyer_profile.dart';
-import '../../profile/farmer_profile.dart';
+import '../../profile/farmer/screen/farmer_profile.dart';
 import '../../profile/wholesaler_profile.dart';
-import '../../kyc/wholesaler/screens/temporary_wholesaler_dashboard.dart';
+import '../../wholesaler_dashboard/screens/wholesaler_dashboard_screen.dart';
+import '../../market/screens/marketplace_screen.dart';
+import '../../community/screens/community_feed_screen.dart';
+import '../../community/services/community_post_repository.dart';
+import '../../buyer/screen/make_dashboard/buyer_kyc_repository.dart'
+    as buyer_kyc;
+import '../../farmer/screen/make_dashboard/farmer_kyc_repository.dart'
+    as farmer_kyc;
+import '../../kyc/shared/theme/kyc_theme.dart' show KYCVerificationStatus;
+import '../../kyc/expert/expert_kyc_repository.dart';
+import '../../kyc/wholesaler/wholesaler_kyc_repository.dart';
+import '../../logistics/models/logistics_session.dart' as logistics_session;
 
 /// Roles a user can pick on the signup screen.
 enum UserRole { farmer, buyer, wholesaler, vet, logisticProvider }
@@ -40,8 +48,9 @@ class MainNavigationScreen extends StatefulWidget {
   /// Optional, so existing calls like `const MainNavigationScreen()`
   /// (e.g. from the Google sign-in screen) still compile.
   final UserRole? userRole;
+  final String? userName;
 
-  const MainNavigationScreen({super.key, this.userRole});
+  const MainNavigationScreen({super.key, this.userRole, this.userName});
 
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
@@ -52,6 +61,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   int selectedIndex = 0;
 
+  /// The community feed store: one shared, database-backed feed for
+  /// every role, so a post made by any actor (vet, farmer, buyer, ...)
+  /// appears in every other actor's Community tab and survives
+  /// logout/login.
+  final CommunityPostRepository _communityPostRepository =
+      CommunityPostRepository.shared();
+
   /// True when this role has its own full profile screen.
   bool get _hasCustomProfile =>
       widget.userRole == UserRole.vet ||
@@ -60,10 +76,36 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       widget.userRole == UserRole.buyer ||
       widget.userRole == UserRole.farmer;
 
+  /// Whether the current role's KYC has been verified, from that role's
+  /// KYC store. Every role's dashboard/form syncs its displayed status
+  /// into its store, so a verified user is recognized here; a missing
+  /// role defaults to unverified, so posting stays blocked.
+  bool get _isKycVerified {
+    switch (widget.userRole) {
+      case UserRole.farmer:
+        return farmer_kyc.FarmerKYCRepository().status ==
+            farmer_kyc.KYCVerificationStatus.verified;
+      case UserRole.buyer:
+        return buyer_kyc.BuyerKYCRepository().status ==
+            buyer_kyc.KYCVerificationStatus.verified;
+      case UserRole.vet:
+        return ExpertKYCRepository().status ==
+            KYCVerificationStatus.verified;
+      case UserRole.wholesaler:
+        return WholesalerKYCRepository().status ==
+            KYCVerificationStatus.verified;
+      case UserRole.logisticProvider:
+        return logistics_session.LogisticsSession.instance.kycStatus ==
+            KYCVerificationStatus.verified;
+      case null:
+        return false;
+    }
+  }
+
   Widget _buildProfilePage() {
     switch (widget.userRole) {
       case UserRole.vet:
-        return const VetProfilePage();
+        return VetProfilePage(name: widget.userName ?? '');
       case UserRole.logisticProvider:
         return const DriverProfilePage();
       case UserRole.wholesaler:
@@ -85,28 +127,36 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       return _hasCustomProfile ? profile : SafeArea(child: profile);
     }
 
-    // Farmers get their dedicated KYC dashboard.
-    if (selectedIndex == 0 && widget.userRole == UserRole.farmer) {
-      return const FarmerDashboard();
+    // Role-specific home dashboards (index 0).
+    if (selectedIndex == 0) {
+      if (widget.userRole == UserRole.farmer) {
+        return const FarmerDashboard();
+      } else if (widget.userRole == UserRole.buyer) {
+        return const BuyerDashboard();
+      } else if (widget.userRole == UserRole.wholesaler) {
+        return const WholesalerDashboardScreen();
+      } else if (widget.userRole == UserRole.vet) {
+        return ExpertDashboardPage(name: widget.userName ?? 'Dr. Sameer Wagle');
+      } else if (widget.userRole == UserRole.logisticProvider) {
+        return const TransporterDashboardPage();
+      }
     }
 
-    // Buyers get their dedicated KYC dashboard.
-    if (selectedIndex == 0 && widget.userRole == UserRole.buyer) {
-      return const BuyerDashboard();
+    // The Market tab shows the full Kisan Marketplace for every role.
+    if (selectedIndex == 1) {
+      return const MarketplaceScreen();
     }
 
-    if (selectedIndex == 0 && widget.userRole == UserRole.vet) {
-      return const TemporaryExpertDashboard();
-    }
-
-    // Wholesalers get a dedicated dashboard on the Home tab.
-    if (selectedIndex == 0 && widget.userRole == UserRole.wholesaler) {
-      return const TemporaryWholesalerDashboard();
-    }
-
-    // Logistics providers get a dedicated dashboard on the Home tab.
-    if (widget.userRole == UserRole.logisticProvider && selectedIndex == 0) {
-      return const LogisticsDashboard();
+    // The Community tab shows the shared community feed for every role.
+    if (selectedIndex == 3) {
+      return SafeArea(
+        child: CommunityFeedScreen(
+          userName: widget.userName,
+          userRoleLabel: widget.userRole?.label,
+          isKycVerified: _isKycVerified,
+          postRepository: _communityPostRepository,
+        ),
+      );
     }
 
     const pages = <Widget>[
@@ -116,33 +166,22 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         description: 'Welcome to Kissan',
       ),
       _SimplePage(
-        title: 'Market',
-        icon: Icons.storefront_outlined,
-        description: 'Explore agricultural products',
-      ),
-      _SimplePage(
-        title: 'Create',
-        icon: Icons.add_circle_outline,
-        description: 'Create a new post or listing',
-      ),
-      _SimplePage(
         title: 'Community',
         icon: Icons.people_outline,
         description: 'Connect with the Kissan community',
       ),
     ];
 
-    return SafeArea(child: pages[selectedIndex]);
+    // Home (index 0) and the centre '+' button (index 2) use simple placeholder pages.
+    return SafeArea(child: selectedIndex == 0 ? pages[0] : pages[1]);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: _buildBody(),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: selectedIndex,
-        backgroundColor: Colors.white,
-        indicatorColor: const Color(0xFFDDF3E3),
+      bottomNavigationBar: AppBottomNavBar(
+        currentIndex: selectedIndex,
         onDestinationSelected: (index) {
           if (index == 2) {
             Navigator.push(
@@ -155,33 +194,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             });
           }
         },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront),
-            label: 'Market',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.add_circle_outline),
-            selectedIcon: Icon(Icons.add_circle),
-            label: 'Create',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.people_outline),
-            selectedIcon: Icon(Icons.people),
-            label: 'Community',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-        ],
       ),
     );
   }

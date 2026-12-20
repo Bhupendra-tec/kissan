@@ -5,6 +5,10 @@
 
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../authentication/presentation/providers/auth_provider.dart';
+import '../authentication/screens/change_password_screen.dart';
+import '../authentication/screens/auth_wrapper.dart';
 import 'package:image_picker/image_picker.dart';
 
 // ============================================================ config models
@@ -405,9 +409,27 @@ class _ProfileTemplateState extends State<ProfileTemplate> {
         ),
       ),
       ListTile(
+        leading: const Icon(Icons.lock_outline, color: Colors.blueGrey),
+        title: const Text('पासवर्ड परिवर्तन गर्नुहोस् (Change Password)'),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const ChangePasswordScreen()),
+          );
+        },
+      ),
+      ListTile(
         leading: const Icon(Icons.logout, color: Colors.red),
         title: const Text('खाताबाट बाहिरिनुहोस् (Log Out)', style: TextStyle(color: Colors.red)),
-        onTap: () {},
+        onTap: () async {
+          final auth = Provider.of<AuthProvider>(context, listen: false);
+          final nav = Navigator.of(context);
+          await auth.logout();
+          nav.pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const AuthWrapper()),
+            (route) => false,
+          );
+        },
       ),
     ];
 

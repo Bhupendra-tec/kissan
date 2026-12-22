@@ -161,23 +161,46 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       authorRoleLabel: post.authorRoleLabel ?? widget.userRoleLabel,
     );
 
+    setState(() => _showComposer = false);
+
     final repository = _repository;
     if (repository != null) {
-      repository.addPost(published);
+      unawaited(
+        repository.addPost(published).then((_) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              const SnackBar(
+                content: Text('Post created successfully'),
+                backgroundColor: _kGreen,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+        }).catchError((error) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text('Failed to save post: $error'),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+        }),
+      );
     } else {
       setState(() => _posts.insert(0, published));
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Post created successfully'),
+            backgroundColor: _kGreen,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
     }
-
-    setState(() => _showComposer = false);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('Post created successfully'),
-          backgroundColor: _kGreen,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
   }
 
   Widget _buildEmptyState() {

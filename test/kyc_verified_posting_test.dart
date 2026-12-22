@@ -45,10 +45,10 @@ Future<void> _dismissKycPromptIfShown(WidgetTester tester) async {
 }
 
 Future<void> _goToCommunityAndTapCreatePost(WidgetTester tester) async {
-  await tester.tap(find.text('Community'));
-  await tester.pump();
-  await tester.tap(find.text('Create post'));
-  await tester.pump();
+  await tester.tap(find.text('Community'), warnIfMissed: false);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Create post'), warnIfMissed: false);
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -57,9 +57,9 @@ void main() {
     WholesalerKYCRepository().updateStatus(KYCVerificationStatus.unverified);
     LogisticsSession.instance.signOut();
     farmer_kyc.FarmerKYCRepository()
-        .updateStatus(farmer_kyc.KYCVerificationStatus.unverified);
+        .updateStatus(KYCVerificationStatus.unverified);
     buyer_kyc.BuyerKYCRepository()
-        .updateStatus(buyer_kyc.KYCVerificationStatus.unverified);
+        .updateStatus(KYCVerificationStatus.unverified);
   });
 
   testWidgets('vet: tapping Verified on dashboard unlocks posting',
@@ -199,7 +199,7 @@ void main() {
         home: MainNavigationScreen(userRole: UserRole.wholesaler),
       ),
     );
-    await tester.pump();
+    await _dismissKycPromptIfShown(tester);
 
     await _goToCommunityAndTapCreatePost(tester);
 
@@ -210,7 +210,7 @@ void main() {
     _useTallSurface(tester);
     _ignoreNetworkImageErrors();
     farmer_kyc.FarmerKYCRepository()
-        .updateStatus(farmer_kyc.KYCVerificationStatus.verified);
+        .updateStatus(KYCVerificationStatus.verified);
 
     await tester.pumpWidget(
       const MaterialApp(
@@ -228,7 +228,7 @@ void main() {
     _useTallSurface(tester);
     _ignoreNetworkImageErrors();
     buyer_kyc.BuyerKYCRepository()
-        .updateStatus(buyer_kyc.KYCVerificationStatus.verified);
+        .updateStatus(KYCVerificationStatus.verified);
 
     await tester.pumpWidget(
       const MaterialApp(

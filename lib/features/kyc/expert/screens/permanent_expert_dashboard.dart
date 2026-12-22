@@ -4,12 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../shared/state/profile_avatar_store.dart';
-import '../../../../authentication/presentation/providers/auth_provider.dart';
+import '../../../../features/authentication/presentation/providers/auth_provider.dart';
 import '../../shared/theme/kyc_theme.dart';
 import '../../shared/widgets/kyc_alert_banner.dart';
 import '../../shared/widgets/kyc_dialog.dart';
-import '../expert_kyc_repository.dart';
 import '../../shared/screens/universal_kyc_screen.dart';
+import '../expert_kyc_repository.dart';
 
 class _C {
   static const bg = Color(0xFFF8FAF9);

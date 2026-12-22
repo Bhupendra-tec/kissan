@@ -1,7 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/kyc_document_model.dart';
+import '../shared/theme/kyc_theme.dart';
 import '../../home/screens/main_navigation_screen.dart';
+
+export '../shared/theme/kyc_theme.dart' show KYCVerificationStatus;
 
 class KycRepository {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -91,10 +94,4 @@ class KycRepository {
     }
     return null;
   }
-}
-
-enum KYCVerificationStatus {
-  unverified,
-  submitted,
-  verified,
 }

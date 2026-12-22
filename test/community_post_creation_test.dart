@@ -81,7 +81,7 @@ void main() {
   setUp(() {
     ExpertKYCRepository().updateStatus(KYCVerificationStatus.unverified);
     farmer_kyc.FarmerKYCRepository().updateStatus(
-      farmer_kyc.KYCVerificationStatus.unverified,
+      KYCVerificationStatus.unverified,
     );
     // The feed is backed by the one shared cross-actor store.
     CommunityPostRepository.shared().clearPosts();

@@ -5,9 +5,9 @@ import '../authentication/screens/change_password_screen.dart';
 import '../authentication/screens/auth_wrapper.dart';
 import '../../shared/models/user_profile_model.dart';
 import '../../shared/widgets/dark_profile_components.dart';
+import '../kyc/shared/screens/universal_kyc_screen.dart';
 import '../kyc/shared/theme/kyc_theme.dart' show KYCVerificationStatus;
 import '../kyc/wholesaler/wholesaler_kyc_repository.dart';
-import '../kyc/shared/screens/universal_kyc_screen.dart';
 import '../wholesaler/repository/wholesaler_profile_repository_impl.dart';
 import '../wholesaler/viewmodel/wholesaler_profile_viewmodel.dart';
 

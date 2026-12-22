@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:kissan/features/kyc/shared/screens/universal_kyc_screen.dart';
 import 'package:kissan/features/kyc/shared/widgets/kyc_dialog.dart';
 import 'package:kissan/features/authentication/presentation/providers/auth_provider.dart';
+import 'package:kissan/features/kyc/shared/theme/kyc_theme.dart' show KYCVerificationStatus;
 import 'buyer_kyc_repository.dart';
 
 class BuyerDashboard extends StatefulWidget {
@@ -176,22 +177,6 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                     _buildStateChip('Submitted', KYCVerificationStatus.submitted),
                     const SizedBox(width: 6),
                     _buildStateChip('Verified', KYCVerificationStatus.verified),
-                    const SizedBox(width: 12),
-                    if (!isVerified)
-                      GestureDetector(
-                        onTap: _simulateAdminApproval,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF10B981),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Text(
-                            'Simulate Approval',
-                            style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),

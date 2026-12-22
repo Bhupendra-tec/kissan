@@ -53,12 +53,12 @@ class _UniversalKycScreenState extends State<UniversalKycScreen> {
 
   Future<void> _pickFile(String documentKey) async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final result = await FilePickerPlatform.instance.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
       );
-      if (result != null && result.files.single.path != null) {
-        final file = File(result.files.single.path!);
+      if (result.isNotEmpty && result.single.path != null) {
+        final file = File(result.single.path!);
         final size = await file.length();
         if (size > 5 * 1024 * 1024) {
           if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('File must be less than 5MB.')));

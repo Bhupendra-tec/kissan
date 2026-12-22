@@ -1,13 +1,13 @@
 import 'dart:async';
-import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../core/repositories/media_repository_impl.dart';
 import '../models/community_post_model.dart';
 
 /// Store for community posts — the one feed shared by every actor
@@ -19,10 +19,10 @@ import '../models/community_post_model.dart';
 /// every role, so a post made by a vet shows up for farmers too.
 ///
 /// Persistence: in the running app (Firebase initialized in `main`),
-/// posts are also saved to Cloud Firestore (`community_posts`
-/// collection, photos in Firebase Storage referenced by URL, with a
-/// base64 fallback inside the document) and loaded back via
-/// [loadFromDatabase], which the feed calls when it opens. The feed
+/// posts are saved to Cloud Firestore (`community_posts` collection).
+/// Post photos are uploaded to Cloudinary (via [MediaRepositoryImpl]) and
+/// the resulting Cloudinary secure URLs are stored on the Firestore
+/// document. The feed loads posts back via [loadFromDatabase] and
 /// additionally listens to live Firestore snapshots, so new posts from
 /// other users/devices appear without reopening the tab. When Firebase
 /// is not available (e.g. widget tests) everything degrades gracefully
@@ -31,15 +31,20 @@ class CommunityPostRepository extends ChangeNotifier {
   static final CommunityPostRepository _shared =
       CommunityPostRepository._internal();
 
-  CommunityPostRepository._internal() : _posts = [];
+  CommunityPostRepository._internal()
+      : _posts = [],
+        _mediaRepository = MediaRepositoryImpl();
 
   /// The single shared feed used by the whole app, for every role.
   factory CommunityPostRepository.shared() => _shared;
 
   CommunityPostRepository([List<CommunityPost>? initialPosts])
-    : _posts = List<CommunityPost>.of(initialPosts ?? const []);
+      : _posts = List<CommunityPost>.of(initialPosts ?? const []),
+        _mediaRepository = MediaRepositoryImpl();
 
   final List<CommunityPost> _posts;
+
+  final MediaRepositoryImpl _mediaRepository;
 
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _subscription;
 
@@ -72,14 +77,16 @@ class CommunityPostRepository extends ChangeNotifier {
 
   /// Publishes [post] at the top of the shared feed immediately (so it
   /// shows for every user in this session right away) and saves it to
-  /// the database in the background when Firebase is available.
-  void addPost(CommunityPost post) {
+  /// Firestore in the background when Firebase is available. Post photos
+  /// are uploaded to Cloudinary and their secure URLs are stored on the
+  /// document.
+  Future<void> addPost(CommunityPost post) async {
     final stored = (post.id == null || post.id!.isEmpty)
         ? post.copyWith(id: newPostId())
         : post;
     _posts.insert(0, stored);
     notifyListeners();
-    unawaited(_persist(stored));
+    await _persist(stored);
   }
 
   void clearPosts() {
@@ -163,78 +170,87 @@ class CommunityPostRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Saves [post] to Firestore. Photos go to Firebase Storage first
-  /// (download URLs stored on the document); if that fails they fall
-  /// back to base64 inside the document, within Firestore's 1 MiB
-  /// document limit. Any failure leaves the post local-only rather
-  /// than surfacing an error in the feed.
+  /// Saves [post] to Firestore. Photos are uploaded to Cloudinary and the
+  /// resulting secure URLs are stored on the document. Each photo is
+  /// uploaded independently: if one photo fails, previously uploaded
+  /// photos are kept and the post is still saved with the URLs that
+  /// succeeded. If Firestore persistence fails after photos were uploaded
+  /// to Cloudinary, the uploaded Cloudinary assets are cleaned up
+  /// (best effort; unsigned upload presets do not support delete, so this
+  /// may not remove them, but the attempt is made rather than silently
+  /// leaving orphaned assets).
   Future<void> _persist(CommunityPost post) async {
     if (!_firebaseReady || post.id == null) return;
-    try {
-      String? uid;
-      try {
-        uid = FirebaseAuth.instance.currentUser?.uid;
-      } catch (_) {
-        uid = null;
-      }
 
-      var photoUrls = <String>[];
-      if (post.photoBytes.isNotEmpty) {
+    final photoUrls = <String>[];
+    final uploadedPublicIds = <String>[];
+
+    String? uid;
+    try {
+      uid = FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      uid = null;
+    }
+
+    if (post.photoBytes.isNotEmpty) {
+      for (var i = 0; i < post.photoBytes.length; i++) {
+        File? tempFile;
         try {
-          photoUrls = await _uploadPhotos(post.id!, post.photoBytes);
-        } catch (_) {
-          photoUrls = [];
+          tempFile = await _writeTempFile(post.photoBytes[i], i);
+          final publicId = 'community_post_${post.id!}_$i';
+          final url = await _mediaRepository.uploadImage(
+            file: tempFile,
+            folder: 'kisan/community_posts',
+            publicId: publicId,
+          );
+          photoUrls.add(url);
+          uploadedPublicIds.add(publicId);
+        } catch (e) {
+          // Partial failure: keep previously uploaded photos and continue
+          // with the remaining ones. Log but do not abort the whole post.
+          debugPrint(
+            'CommunityPostRepository: photo $i upload failed: $e',
+          );
+        } finally {
+          // Always remove the temporary file after each upload attempt.
+          await tempFile?.delete();
         }
       }
+    }
 
-      final photoBase64 = photoUrls.isEmpty
-          ? _encodePhotosWithinBudget(post.photoBytes)
-          : <String>[];
+    final toSave = post.copyWith(
+      authorId: post.authorId ?? uid,
+      photoUrls: photoUrls,
+    );
+    final map = toSave.toFirestoreMap()
+      ..['createdAt'] = Timestamp.fromDate(post.createdAt);
 
-      final toSave = post.copyWith(
-        authorId: post.authorId ?? uid,
-        photoUrls: photoUrls.isEmpty ? post.photoUrls : photoUrls,
-      );
-      final map = toSave.toFirestoreMap(photoBase64: photoBase64)
-        ..['createdAt'] = Timestamp.fromDate(post.createdAt);
-
-      await _collection.doc(post.id).set(map);
-    } catch (_) {
-      // Local copy stays in the feed for this session.
+    try {
+      await _collection.doc(post.id!).set(map);
+    } catch (e) {
+      // Firestore persistence failed after possible Cloudinary uploads.
+      // Attempt to clean up orphaned Cloudinary assets (best effort).
+      for (final publicId in uploadedPublicIds) {
+        try {
+          await _mediaRepository.deleteMedia(publicId: publicId);
+        } catch (_) {
+          // Ignore cleanup failures.
+        }
+      }
+      rethrow;
     }
   }
 
-  Future<List<String>> _uploadPhotos(
-    String postId,
-    List<Uint8List> photos,
-  ) async {
-    final storage = FirebaseStorage.instance;
-    final urls = <String>[];
-    for (var i = 0; i < photos.length; i++) {
-      final ref = storage.ref().child('community_posts/$postId/photo_$i.jpg');
-      final snapshot = await ref.putData(
-        photos[i],
-        SettableMetadata(contentType: 'image/jpeg'),
-      );
-      urls.add(await snapshot.ref.getDownloadURL());
-    }
-    return urls;
-  }
-
-  /// Base64-encodes photos until the Firestore document budget
-  /// (~800k chars, safely under the 1 MiB limit including metadata)
-  /// is exhausted; remaining photos stay local-only.
-  List<String> _encodePhotosWithinBudget(List<Uint8List> photos) {
-    const budgetChars = 800000;
-    final encoded = <String>[];
-    var total = 0;
-    for (final bytes in photos) {
-      final value = base64Encode(bytes);
-      if (total + value.length > budgetChars) break;
-      encoded.add(value);
-      total += value.length;
-    }
-    return encoded;
+  /// Writes [bytes] to a temporary file so it can be handed to
+  /// [MediaRepositoryImpl.uploadImage] (which operates on [File]). The
+  /// caller is responsible for deleting the returned file.
+  Future<File> _writeTempFile(Uint8List bytes, int index) async {
+    final tempFile = File(
+      '${Directory.systemTemp.path}/'
+      'community_post_${DateTime.now().millisecondsSinceEpoch}_$index.jpg',
+    );
+    await tempFile.writeAsBytes(bytes);
+    return tempFile;
   }
 
   @override

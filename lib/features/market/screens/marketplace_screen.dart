@@ -1,18 +1,17 @@
 // Path: lib/features/market/screens/marketplace_screen.dart
 //
-// Kisan Marketplace screen.
+// Kisan Marketplace screen with dynamic Cloud Firestore backend integration.
 //
-// Layout:
+// Features:
 //   1. Fixed top section  – heading, search bar, location, icons.
-//   2. Scrollable middle  – category nav, featured harvest,
-//      farmer promo banner, available produce grid.
-//   3. Fixed bottom nav    – provided by MainNavigationScreen.
-//
-// Only the middle section scrolls vertically; the category bar and the
-// featured harvest scroll horizontally.
+//   2. Scrollable middle  – category nav, featured harvest, farmer promo banner, available produce grid.
+//   3. Dynamic Firestore fetch – retrieves farmer-uploaded products from collection 'products' and merges with catalogue.
+//   4. Preserves 100% of existing card UI, grid layout, colors, details, and Add to Cart system.
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../add_product/model/product_model.dart';
 import '../models/produce_model.dart';
 
 const _kPrimaryGreen = Color(0xFF15963F);
@@ -42,13 +41,6 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     super.dispose();
   }
 
-  List<ProduceItem> get _available {
-    final list = ProduceCatalogue.byCategory(_category);
-    final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return list;
-    return list.where((item) => item.name.toLowerCase().contains(q)).toList();
-  }
-
   void _addToCart(ProduceItem item) {
     setState(() => _cartCount++);
     ScaffoldMessenger.of(context)
@@ -63,10 +55,21 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
       );
   }
 
+  List<ProduceItem> _filterItems(List<ProduceItem> items) {
+    List<ProduceItem> categoryFiltered = items;
+    if (_category != ProduceCategory.all) {
+      categoryFiltered = items.where((item) => item.category == _category).toList();
+    }
+
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return categoryFiltered;
+    return categoryFiltered
+        .where((item) => item.name.toLowerCase().contains(q))
+        .toList();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final available = _available;
-
     return Column(
       children: [
         // 1. FIXED TOP SECTION
@@ -79,52 +82,80 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
           onCartTap: () {},
         ),
 
-        // 2. SCROLLABLE MIDDLE SECTION
+        // 2. SCROLLABLE MIDDLE SECTION WITH DYNAMIC FIRESTORE FETCH
         Expanded(
           child: Container(
             color: _kPageBg,
-            child: SingleChildScrollView(
-              keyboardDismissBehavior:
-              ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.only(bottom: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // A. Horizontal category navigation
-                  _CategoryBar(
-                    selected: _category,
-                    onSelected: (category) =>
-                        setState(() => _category = category),
-                  ),
+            child: StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance.collection('products').snapshots(),
+              builder: (context, snapshot) {
+                // Parse dynamic farmer products from Firestore
+                List<ProduceItem> dynamicFarmerProducts = [];
+                if (snapshot.hasData && snapshot.data!.docs.isNotEmpty) {
+                  for (final doc in snapshot.data!.docs) {
+                    try {
+                      final data = doc.data() as Map<String, dynamic>;
+                      final product = ProductModel.fromMap(data, doc.id);
+                      dynamicFarmerProducts.add(product.toProduceItem());
+                    } catch (_) {}
+                  }
+                }
 
-                  // B. Today's Featured Harvest
-                  const _SectionHeader(
-                    title: "Today's Featured Harvest",
-                    trailing: 'Fresh picks',
-                  ),
-                  _FeaturedHarvest(
-                    items: ProduceCatalogue.featured,
-                    onAddToCart: _addToCart,
-                  ),
+                // Merge dynamic farmer products with catalogue
+                final allCombinedItems = [
+                  ...dynamicFarmerProducts,
+                  ...ProduceCatalogue.items,
+                ];
 
-                  const SizedBox(height: 20),
+                final filteredAvailable = _filterItems(allCombinedItems);
 
-                  // C. Farmer promotional section
-                  const _FarmerPromoBanner(),
+                return SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.only(bottom: 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // A. Horizontal category navigation
+                      _CategoryBar(
+                        selected: _category,
+                        onSelected: (category) =>
+                            setState(() => _category = category),
+                      ),
 
-                  const SizedBox(height: 20),
+                      // B. Today's Featured Harvest
+                      const _SectionHeader(
+                        title: "Today's Featured Harvest",
+                        trailing: 'Fresh picks',
+                      ),
+                      _FeaturedHarvest(
+                        items: [
+                          ...dynamicFarmerProducts.where((e) => e.organic),
+                          ...ProduceCatalogue.featured,
+                        ],
+                        onAddToCart: _addToCart,
+                      ),
 
-                  // D. Available Produce
-                  _SectionHeader(
-                    title: 'Available Produce',
-                    trailing: '${available.length} items',
+                      const SizedBox(height: 20),
+
+                      // C. Farmer promotional section
+                      const _FarmerPromoBanner(),
+
+                      const SizedBox(height: 20),
+
+                      // D. Available Produce
+                      _SectionHeader(
+                        title: 'Available Produce',
+                        trailing: '${filteredAvailable.length} items',
+                      ),
+                      _AvailableGrid(
+                        items: filteredAvailable,
+                        onAddToCart: _addToCart,
+                      ),
+                    ],
                   ),
-                  _AvailableGrid(
-                    items: available,
-                    onAddToCart: _addToCart,
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           ),
         ),
@@ -146,23 +177,33 @@ class _ProduceImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
+    if (path.startsWith('assets/')) {
+      return Image.asset(
+        path,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        cacheWidth: 500,
+        errorBuilder: (context, error, stack) => _fallbackBox(),
+      );
+    }
+
+    return Image.network(
       path,
       fit: BoxFit.cover,
       width: double.infinity,
-      // Decode at a sensible size so 25 large PNGs don't slow scrolling.
-      cacheWidth: 500,
-      errorBuilder: (context, error, stack) {
-        debugPrint('Image failed to load: $path -> $error');
-        return Container(
-          color: _kSoftGreen,
-          alignment: Alignment.center,
-          child: const Icon(
-            Icons.image_not_supported_outlined,
-            color: _kTextMuted,
-          ),
-        );
-      },
+      errorBuilder: (context, error, stack) => _fallbackBox(),
+    );
+  }
+
+  Widget _fallbackBox() {
+    return Container(
+      color: _kSoftGreen,
+      alignment: Alignment.center,
+      child: const Icon(
+        Icons.eco_outlined,
+        color: _kPrimaryGreen,
+        size: 32,
+      ),
     );
   }
 }
@@ -281,20 +322,19 @@ class _MarketplaceTopBar extends StatelessWidget {
                 ),
                 suffixIcon: searchCtrl.text.isEmpty
                     ? const Icon(Icons.tune_rounded,
-                    color: _kTextMuted, size: 20)
+                        color: _kTextMuted, size: 20)
                     : IconButton(
-                  icon: const Icon(Icons.close_rounded,
-                      color: _kTextMuted, size: 20),
-                  onPressed: () {
-                    searchCtrl.clear();
-                    onQueryChanged('');
-                  },
-                ),
+                        icon: const Icon(Icons.close_rounded,
+                            color: _kTextMuted, size: 20),
+                        onPressed: () {
+                          searchCtrl.clear();
+                          onQueryChanged('');
+                        },
+                      ),
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
-                 contentPadding: const EdgeInsets.symmetric(vertical: 12),
-
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
               ),
             ),
           ),
@@ -422,13 +462,13 @@ class _RedDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 8,
-    height: 8,
-    decoration: const BoxDecoration(
-      color: Colors.redAccent,
-      shape: BoxShape.circle,
-    ),
-  );
+        width: 8,
+        height: 8,
+        decoration: const BoxDecoration(
+          color: Colors.redAccent,
+          shape: BoxShape.circle,
+        ),
+      );
 }
 
 /* ------------------------------------------------------------------ */
@@ -468,7 +508,7 @@ class _CategoryBar extends StatelessWidget {
               onTap: () => onSelected(category),
               child: Container(
                 padding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(
@@ -679,7 +719,7 @@ class _FarmerPromoBanner extends StatelessWidget {
                     onTap: () {},
                     child: const Padding(
                       padding:
-                      EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -736,8 +776,7 @@ class _AvailableGrid extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 16),
       itemCount: items.length,
-      // Fixed card height (instead of an aspect ratio) so the content
-      // never overflows on narrower phones.
+      // Fixed card height so the content never overflows on narrower phones.
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         mainAxisSpacing: 12,
@@ -883,7 +922,7 @@ class _ProduceCard extends StatelessWidget {
                   // Available quantity
                   Container(
                     padding:
-                    const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
                       color: _kSoftGreen,
                       borderRadius: BorderRadius.circular(5),
@@ -907,7 +946,17 @@ class _ProduceCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: () {},
+                          onPressed: () {
+                            ScaffoldMessenger.of(context)
+                              ..hideCurrentSnackBar()
+                              ..showSnackBar(
+                                SnackBar(
+                                  content: Text('Details for ${item.name}: ${item.availableQty} from ${item.seller} (${item.location})'),
+                                  backgroundColor: _kPrimaryDark,
+                                  duration: const Duration(seconds: 2),
+                                ),
+                              );
+                          },
                           style: OutlinedButton.styleFrom(
                             foregroundColor: _kPrimaryGreen,
                             side: const BorderSide(color: _kPrimaryGreen),

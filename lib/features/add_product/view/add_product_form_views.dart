@@ -1,3 +1,7 @@
+// Path: lib/features/add_product/view/add_product_form_views.dart
+// Feature: Add Product (MVVM Pattern - View Layer Reusable Form Sections)
+// Description: Contains reusable form UI components matching team KYCDashboardTheme design system tokens.
+
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -32,7 +36,7 @@ class AddProductHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: const [
                 Text(
-                  'Add Produce to Market',
+                  'Add Your Product',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,

@@ -184,10 +184,22 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         currentIndex: selectedIndex,
         onDestinationSelected: (index) {
           if (index == 2) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const AddProductScreen()),
-            );
+            // Role Gate: Verify Farmer permission before launching AddProductScreen
+            final isFarmer = widget.userRole == UserRole.farmer || widget.userRole == null;
+            if (isFarmer) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const AddProductScreen()),
+              );
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Access Restricted: Only verified Farmers can post products to the Marketplace.'),
+                  backgroundColor: Colors.redAccent,
+                  duration: Duration(seconds: 3),
+                ),
+              );
+            }
           } else {
             setState(() {
               selectedIndex = index;

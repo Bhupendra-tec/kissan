@@ -1,6 +1,12 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+// Path: lib/features/add_product/model/product_model.dart
+// Feature: Add Product (MVVM Pattern - Model Layer)
+// Description: Data model representing agricultural produce items stored in Cloud Firestore.
+// Includes serialization (toMap/fromMap) and conversion to ProduceItem for the Marketplace grid.
 
-/// Product Model for agricultural produce and farm supplies.
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../market/models/produce_model.dart';
+
+/// Product Model representing farmer-uploaded products in the Kissan database.
 class ProductModel {
   final String id;
   final String name;
@@ -32,6 +38,7 @@ class ProductModel {
     this.createdAt,
   });
 
+  /// Serializes ProductModel to a Firestore Map document
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -52,6 +59,7 @@ class ProductModel {
     };
   }
 
+  /// Deserializes Firestore document map into a ProductModel instance
   factory ProductModel.fromMap(Map<String, dynamic> map, String docId) {
     return ProductModel(
       id: docId,
@@ -67,6 +75,37 @@ class ProductModel {
       isOrganic: map['isOrganic'] ?? false,
       imagePath: map['imagePath'],
       createdAt: (map['createdAt'] as Timestamp?)?.toDate(),
+    );
+  }
+
+  /// Converts ProductModel into a ProduceItem for seamless rendering in the Marketplace grid
+  ProduceItem toProduceItem() {
+    ProduceCategory produceCat;
+    switch (category.toLowerCase()) {
+      case 'fruits':
+        produceCat = ProduceCategory.fruits;
+        break;
+      case 'leafy greens':
+        produceCat = ProduceCategory.leafyGreens;
+        break;
+      case 'vegetables':
+      default:
+        produceCat = ProduceCategory.vegetables;
+        break;
+    }
+
+    return ProduceItem(
+      name: name,
+      imagePath: (imagePath != null && imagePath!.isNotEmpty)
+          ? imagePath!
+          : 'assets/fvl_images/vegetables/tomatoes.png',
+      price: price,
+      unit: unit,
+      location: location,
+      seller: sellerName,
+      availableQty: availableQty.contains('available') ? availableQty : '$availableQty $unit available',
+      category: produceCat,
+      organic: isOrganic,
     );
   }
 

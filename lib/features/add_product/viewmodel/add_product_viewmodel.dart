@@ -1,3 +1,7 @@
+// Path: lib/features/add_product/viewmodel/add_product_viewmodel.dart
+// Feature: Add Product (MVVM Pattern - ViewModel Layer)
+// Description: ChangeNotifier ViewModel managing validation, loading state, error feedback, and product creation logic.
+
 import 'package:flutter/foundation.dart';
 import '../model/product_model.dart';
 import '../repository/add_product_repository.dart';
@@ -84,6 +88,12 @@ class AddProductViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Verifies if the currently authenticated user is authorized as a Farmer
+  Future<bool> verifyFarmerRole() async {
+    return await _repository.isCurrentUserFarmer();
+  }
+
+  /// Validates input fields and saves product to database
   Future<bool> submitProduct({
     required String name,
     required String priceText,
@@ -118,7 +128,7 @@ class AddProductViewModel extends ChangeNotifier {
       return false;
     }
 
-    // 2. Submission
+    // 2. Submission & Loading State
     _isLoading = true;
     _isSuccess = false;
     _errorMessage = null;

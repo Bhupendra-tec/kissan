@@ -1,6 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../models/community_post_model.dart';
+import '../services/community_post_repository.dart';
 
 const _kGreen = Color(0xFF15963F);
 const _kBlue = Color(0xFF1877F2);
@@ -43,15 +45,52 @@ class CommunityPostCard extends StatefulWidget {
 
 class _CommunityPostCardState extends State<CommunityPostCard> {
   bool _liked = false;
+  late int _localLikeCount;
 
   CommunityPost get _post => widget.post;
+
+  @override
+  void initState() {
+    super.initState();
+    _localLikeCount = _post.likeCount;
+    _initLiked();
+  }
+
+  Future<void> _initLiked() async {
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null) return;
+      final id = _post.id;
+      if (id == null || id.isEmpty) return;
+      final liked = await CommunityPostRepository.shared().isLiked(id, uid);
+      if (mounted) setState(() => _liked = liked);
+    } catch (_) {
+      // Firebase unavailable (e.g. widget tests): keep default.
+    }
+  }
 
   String get _authorName =>
       _post.authorName.trim().isEmpty ? 'You' : _post.authorName.trim();
 
-  int get _likeCount => _post.likeCount + (_liked ? 1 : 0);
+  int get _likeCount => _localLikeCount;
 
-  void _toggleLike() => setState(() => _liked = !_liked);
+  void _toggleLike() {
+    final wasLiked = _liked;
+    setState(() {
+      _liked = !wasLiked;
+      _localLikeCount += wasLiked ? -1 : 1;
+    });
+    final id = _post.id;
+    String? uid;
+    try {
+      uid = FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      uid = null;
+    }
+    if (id != null && id.isNotEmpty && uid != null) {
+      CommunityPostRepository.shared().toggleLike(id, uid, !wasLiked);
+    }
+  }
 
   void _showComingSoon(String label) {
     ScaffoldMessenger.of(context)

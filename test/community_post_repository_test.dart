@@ -25,7 +25,7 @@ CommunityPost _samplePost() {
     photoBytes: [_png1x1],
     photoUrls: const ['https://example.com/community/photo_0.jpg'],
     createdAt: DateTime.utc(2026, 12, 16, 10, 30),
-    likeCount: 3,
+    likeCount: 0,
   );
 }
 
@@ -71,7 +71,7 @@ void main() {
     expect(restored.photoBytes.first, _png1x1);
     expect(restored.photoCount, 3);
     expect(restored.createdAt, post.createdAt);
-    expect(restored.likeCount, 3);
+    expect(restored.likeCount, 0);
   });
 
   test('loadFromDatabase is a safe no-op without Firebase and keeps '

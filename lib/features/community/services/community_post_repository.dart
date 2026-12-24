@@ -253,10 +253,55 @@ class CommunityPostRepository extends ChangeNotifier {
     return tempFile;
   }
 
-  @override
-  void dispose() {
-    unawaited(_subscription?.cancel());
-    _subscription = null;
-    super.dispose();
+  /// Persists an updated [likeCount] for [postId] to Firestore without
+  /// touching any other field. No-op when Firebase is unavailable.
+  bool get firebaseReady => _firebaseReady;
+
+  /// Toggles the current user's like on [postId] and updates the
+  /// persisted [likeCount] in a single Firestore transaction so the
+  /// count stays consistent under concurrent likes.
+  Future<void> toggleLike(String postId, String userId, bool liked) async {
+    if (!_firebaseReady || postId.isEmpty) return;
+    try {
+      final postRef = _collection.doc(postId);
+      final likeRef = postRef.collection('likes').doc(userId);
+      int? updatedCount;
+      await FirebaseFirestore.instance.runTransaction((tx) async {
+        final snap = await tx.get(postRef);
+        if (!snap.exists) return;
+        final current = (snap.data()?['likeCount'] as num?)?.toInt() ?? 0;
+        updatedCount = liked ? current + 1 : (current > 0 ? current - 1 : 0);
+        if (liked) {
+          tx.set(likeRef, {'userId': userId});
+        } else {
+          tx.delete(likeRef);
+        }
+        tx.update(postRef, {'likeCount': updatedCount});
+      });
+      if (updatedCount != null) {
+        _updateLocalLikeCount(postId, updatedCount!);
+      }    } catch (_) {
+      // Best effort; local UI still updates.
+    }
+  }
+
+  /// Updates the in-memory post's [likeCount] for [postId] and notifies
+  /// listeners so the feed reflects the change spontaneously.
+  void _updateLocalLikeCount(String postId, int updatedCount) {
+    final index = _posts.indexWhere((p) => p.id == postId);
+    if (index == -1) return;
+    _posts[index] = _posts[index].copyWith(likeCount: updatedCount);
+    notifyListeners();
+  }
+
+  /// Whether [userId] has liked [postId] (from Firestore).
+  Future<bool> isLiked(String postId, String userId) async {
+    if (!_firebaseReady || postId.isEmpty || userId.isEmpty) return false;
+    try {
+      final doc = await _collection.doc(postId).collection('likes').doc(userId).get();
+      return doc.exists;
+    } catch (_) {
+      return false;
+    }
   }
 }

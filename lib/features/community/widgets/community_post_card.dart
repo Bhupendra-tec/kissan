@@ -2,6 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:http/http.dart' as http;
 
 import '../models/community_comment.dart';
 import '../models/community_post_model.dart';
@@ -123,16 +125,67 @@ class _CommunityPostCardState extends State<CommunityPostCard> {
     }
   }
 
-  void _showComingSoon(String label) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('$label are not available yet'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+  Future<void> _sharePost() async {
+    try {
+      final post = _post;
+      final title = post.title.trim();
+      final content = post.content.trim();
+      final author = _authorName;
+      final buffer = StringBuffer();
+      if (title.isNotEmpty) buffer.writeln(title);
+      if (content.isNotEmpty) buffer.writeln(content);
+      buffer.writeln('By $author');
+      final urls = post.photoUrls
+          .where((u) => u.trim().isNotEmpty)
+          .map((u) => u.trim())
+          .toList();
+      if (urls.isNotEmpty) {
+        buffer.writeln();
+        for (final url in urls) {
+          buffer.writeln(url);
+        }
+      }
+      final text = buffer.toString().trim();
+      final files = <XFile>[];
+      if (text.isEmpty && urls.isEmpty) return;
+      for (final url in urls) {
+        try {
+          final response = await http.get(Uri.parse(url));
+          if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
+            files.add(
+              XFile.fromData(
+                response.bodyBytes,
+                mimeType: 'image/jpeg',
+                name: url.split('/').last,
+              ),
+            );
+          }
+        } catch (_) {
+          // Skip undownloadable images.
+        }
+      }
+      if (files.isNotEmpty) {
+        await SharePlus.instance.share(
+          ShareParams(files: files, text: text, subject: title.isEmpty ? null : title),
+        );
+      } else {
+        await SharePlus.instance.share(
+          ShareParams(text: text, subject: title.isEmpty ? null : title),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Could not share: $e'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
   }
+
 
   void _openCommentSheet() {
     showModalBottomSheet<void>(
@@ -329,7 +382,7 @@ class _CommunityPostCardState extends State<CommunityPostCard> {
                   child: _ActionButton(
                     icon: Icons.share_outlined,
                     label: 'Share',
-                    onTap: () => _showComingSoon('Sharing'),
+                    onTap: _sharePost,
                   ),
                 ),
               ],

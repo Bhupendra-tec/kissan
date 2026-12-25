@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../screens/user_profile_detail_screen.dart';
 
 const _kGreen = Color(0xFF15963F);
 const _kCard = Color(0xFFFFFFFF);
@@ -101,13 +102,6 @@ class _CommunityUserSearchState extends State<CommunityUserSearch> {
           : kCommunityVerifiedUsers
               .where((u) => u.name.toLowerCase().startsWith(q))
               .toList();
-    });
-  }
-
-  void _pick(CommunityVerifiedUser user) {
-    setState(() {
-      _ctrl.text = user.name;
-      _matches = <CommunityVerifiedUser>[];
     });
   }
 
@@ -225,7 +219,16 @@ class _CommunityUserSearchState extends State<CommunityUserSearch> {
                               color: _kMuted,
                             ),
                           ),
-                          onTap: () => _pick(user),
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => UserProfileDetailScreen(
+                                  userId: user.id,
+                                  userName: user.name,
+                                ),
+                              ),
+                            );
+                          },
                         );
                       },
                     ),

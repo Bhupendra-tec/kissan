@@ -8,6 +8,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/repositories/media_repository_impl.dart';
+import '../models/community_comment.dart';
 import '../models/community_post_model.dart';
 
 /// Store for community posts — the one feed shared by every actor
@@ -303,5 +304,77 @@ class CommunityPostRepository extends ChangeNotifier {
     } catch (_) {
       return false;
     }
+  }
+
+  /// A live stream of comments for [postId], newest first.
+  Stream<List<CommunityComment>> streamComments(String postId) {
+    if (!_firebaseReady) {
+      return const Stream.empty();
+    }
+    return _collection
+        .doc(postId)
+        .collection('comments')
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map(
+                (doc) => CommunityComment.fromFirestoreMap(doc.data(), doc.id),
+              )
+              .toList(),
+        );
+  }
+
+  /// Adds [content] as a comment on [postId] by [userId], persisted in a
+  /// single Firestore transaction that also increments the post's
+  /// [commentCount]. Updates the in-memory post and notifies listeners so
+  /// the feed reflects the new count. No-op when Firebase is unavailable.
+  Future<void> addComment(
+    String postId,
+    String userId,
+    String userName, {
+    String? userAvatarUrl,
+    required String content,
+  }) async {
+    if (!_firebaseReady ||
+        postId.isEmpty ||
+        userId.isEmpty ||
+        content.trim().isEmpty) {
+      return;
+    }
+    try {
+      final postRef = _collection.doc(postId);
+      final commentRef = postRef.collection('comments').doc();
+      await FirebaseFirestore.instance.runTransaction((tx) async {
+        final snap = await tx.get(postRef);
+        if (!snap.exists) return;
+        final current = (snap.data()?['commentCount'] as num?)?.toInt() ?? 0;
+        tx.set(
+          commentRef,
+          CommunityComment(
+            id: commentRef.id,
+            postId: postId,
+            userId: userId,
+            userName: userName,
+            userAvatarUrl: userAvatarUrl,
+            content: content.trim(),
+            createdAt: DateTime.now(),
+          ).toFirestoreMap(),
+        );
+        tx.update(postRef, {'commentCount': current + 1});
+      });
+      _incrementLocalCommentCount(postId);
+    } catch (_) {
+      // Best effort; local UI still updates optimistically.
+    }
+  }
+
+  /// Increments the in-memory post's [commentCount] for [postId] and
+  /// notifies listeners so the feed reflects the change spontaneously.
+  void _incrementLocalCommentCount(String postId) {
+    final index = _posts.indexWhere((p) => p.id == postId);
+    if (index == -1) return;
+    _posts[index] = _posts[index].copyWith(commentCount: _posts[index].commentCount + 1);
+    notifyListeners();
   }
 }

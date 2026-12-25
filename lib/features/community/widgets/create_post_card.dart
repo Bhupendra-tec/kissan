@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -83,8 +84,9 @@ class _CreatePostCardState extends State<CreatePostCard> {
       return;
     }
     widget.onPost(
-      CommunityPost(
-        authorName: widget.userName,
+       CommunityPost(
+         authorId: FirebaseAuth.instance.currentUser?.uid,
+         authorName: widget.userName,
         authorRoleLabel: widget.userRoleLabel,
         title: title,
         content: content,

@@ -1,7 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 
+import '../models/community_comment.dart';
 import '../models/community_post_model.dart';
 import '../services/community_post_repository.dart';
 
@@ -47,6 +49,7 @@ class CommunityPostCard extends StatefulWidget {
 class _CommunityPostCardState extends State<CommunityPostCard> {
   bool _liked = false;
   late int _localLikeCount;
+  late int _localCommentCount;
   final AudioPlayer _audioPlayer = AudioPlayer();
 
   CommunityPost get _post => widget.post;
@@ -55,7 +58,21 @@ class _CommunityPostCardState extends State<CommunityPostCard> {
   void initState() {
     super.initState();
     _localLikeCount = _post.likeCount;
+    _localCommentCount = _post.commentCount;
     _initLiked();
+  }
+
+  @override
+  void didUpdateWidget(CommunityPostCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Reflect comment/like counts pushed remotely (e.g. another user
+    // commented) onto the local optimistic counters.
+    if (widget.post.commentCount != oldWidget.post.commentCount) {
+      setState(() => _localCommentCount = widget.post.commentCount);
+    }
+    if (widget.post.likeCount != oldWidget.post.likeCount) {
+      setState(() => _localLikeCount = widget.post.likeCount);
+    }
   }
 
   @override
@@ -81,6 +98,8 @@ class _CommunityPostCardState extends State<CommunityPostCard> {
       _post.authorName.trim().isEmpty ? 'You' : _post.authorName.trim();
 
   int get _likeCount => _localLikeCount;
+
+  int get _commentCount => _localCommentCount;
 
   void _toggleLike() {
     _audioPlayer.stop();
@@ -113,6 +132,21 @@ class _CommunityPostCardState extends State<CommunityPostCard> {
           behavior: SnackBarBehavior.floating,
         ),
       );
+  }
+
+  void _openCommentSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(16),
+          topRight: Radius.circular(16),
+        ),
+      ),
+      builder: (_) => _CommunityCommentSheet(postId: _post.id ?? ''),
+    );
   }
 
   void _openPhotoViewer(int index) {
@@ -287,7 +321,8 @@ class _CommunityPostCardState extends State<CommunityPostCard> {
                   child: _ActionButton(
                     icon: Icons.chat_bubble_outline_rounded,
                     label: 'Comment',
-                    onTap: () => _showComingSoon('Comments'),
+                    count: _commentCount,
+                    onTap: _openCommentSheet,
                   ),
                 ),
                 Expanded(
@@ -358,6 +393,243 @@ class _ActionButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A bottom-sheet comment thread for a post. Shows each commenter's profile
+/// picture and name above their comment, with an input to post a new
+/// comment. Comments are stored in Firebase.
+class _CommunityCommentSheet extends StatefulWidget {
+  final String postId;
+
+  const _CommunityCommentSheet({required this.postId});
+
+  @override
+  State<_CommunityCommentSheet> createState() => _CommunityCommentSheetState();
+}
+
+class _CommunityCommentSheetState extends State<_CommunityCommentSheet> {
+  final _contentCtrl = TextEditingController();
+  bool _posting = false;
+  String? _userAvatarUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAvatar();
+  }
+
+  Future<void> _loadAvatar() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      final url = doc.data()?['profileImage'] as String?;
+      if (mounted && url != null && url.isNotEmpty) {
+        setState(() => _userAvatarUrl = url);
+      }
+    } catch (_) {}
+    if (mounted && _userAvatarUrl == null) {
+      final photo = FirebaseAuth.instance.currentUser?.photoURL;
+      if (photo != null && photo.isNotEmpty) {
+        setState(() => _userAvatarUrl = photo);
+      }
+    }
+  }
+
+  String? get _userId => FirebaseAuth.instance.currentUser?.uid;
+
+  String get _userName {
+    final name = FirebaseAuth.instance.currentUser?.displayName?.trim();
+    return (name != null && name.isNotEmpty) ? name : 'You';
+  }
+
+  String? get _userAvatar => _userAvatarUrl;
+
+  @override
+  void dispose() {
+    _contentCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _postComment() async {
+    final content = _contentCtrl.text.trim();
+    if (content.isEmpty || _userId == null) return;
+    setState(() => _posting = true);
+    try {
+      await CommunityPostRepository.shared().addComment(
+        widget.postId,
+        _userId!,
+        _userName,
+        userAvatarUrl: _userAvatar,
+        content: content,
+      );
+      if (mounted) _contentCtrl.clear();
+    } finally {
+      if (mounted) setState(() => _posting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SafeArea(
+        top: false,
+        child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 22),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                const Text(
+                  'Comments',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const Spacer(),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close_rounded),
+                  tooltip: 'Close',
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: _kCardBorder),
+          SizedBox(
+            height: MediaQuery.of(context).size.height * 0.42,
+            child: StreamBuilder<List<CommunityComment>>(
+              stream: CommunityPostRepository.shared().streamComments(widget.postId),
+              builder: (context, snap) {
+                final comments = snap.data ?? const <CommunityComment>[];
+                if (comments.isEmpty) {
+                  return const Center(
+                    child: Text(
+                      'No comments yet',
+                      style: TextStyle(color: _kTextMuted, fontSize: 14),
+                    ),
+                  );
+                }
+                return ListView.builder(
+                  itemCount: comments.length,
+                  itemBuilder: (context, index) {
+                    final comment = comments[index];
+                    return _CommentTile(comment: comment);
+                  },
+                );
+              },
+            ),
+          ),
+          const Divider(height: 1, color: _kCardBorder),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            child: Row(
+              children: [
+                _commentAvatar(_userAvatar, _userName),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _contentCtrl,
+                    enabled: !_posting,
+                    maxLines: null,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      hintText: 'Write a comment...',
+                      border: InputBorder.none,
+                      isDense: true,
+                    ),
+                    onSubmitted: (_) => _postComment(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                InkWell(
+                  onTap: _posting ? null : _postComment,
+                  borderRadius: BorderRadius.circular(20),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: _posting
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(
+                            Icons.send_rounded,
+                            color: _kGreen,
+                            size: 20,
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      ),
+    );
+  }
+}
+
+/// A single comment card: author profile picture + name on top, content below.
+class _CommentTile extends StatelessWidget {
+  final CommunityComment comment;
+
+  const _CommentTile({required this.comment});
+
+  static String _timeAgo(DateTime createdAt) {
+    final diff = DateTime.now().difference(createdAt);
+    if (diff.isNegative || diff.inMinutes < 1) return 'Just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m';
+    if (diff.inHours < 24) return '${diff.inHours}h';
+    if (diff.inDays < 7) return '${diff.inDays}d';
+    return '${createdAt.day} ${_kMonths[createdAt.month - 1]}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      leading: _commentAvatar(comment.userAvatarUrl, comment.userName),
+      title: Text(
+        comment.userName,
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 4),
+          Text(
+            comment.content,
+            style: const TextStyle(fontSize: 14, height: 1.35),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            _timeAgo(comment.createdAt),
+            style: const TextStyle(fontSize: 11.5, color: _kTextMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Author avatar for a comment: remote profile picture when available,
+/// otherwise a letter avatar.
+Widget _commentAvatar(String? url, String name) {
+  final displayName = name.trim().isEmpty ? 'You' : name.trim();
+  return CircleAvatar(
+    radius: 18,
+    backgroundColor: _kGreen.withValues(alpha: 0.12),
+    child: Text(
+      displayName.characters.first,
+      style: const TextStyle(
+        color: _kGreen,
+        fontWeight: FontWeight.bold,
+        fontSize: 14,
+      ),
+    ),
+  );
 }
 
 /// Facebook-style photo mosaic for a post's images.

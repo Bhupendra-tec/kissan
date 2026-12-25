@@ -21,6 +21,7 @@ class CommunityPost {
   final List<String> photoUrls;
   final DateTime createdAt;
   final int likeCount;
+  final int commentCount;
 
   const CommunityPost({
     this.id,
@@ -33,6 +34,7 @@ class CommunityPost {
     this.photoUrls = const [],
     required this.createdAt,
     this.likeCount = 0,
+    this.commentCount = 0,
   });
 
   /// Total photos on this post, whether held as bytes or hosted URLs.
@@ -54,6 +56,7 @@ class CommunityPost {
     List<String>? photoUrls,
     DateTime? createdAt,
     int? likeCount,
+    int? commentCount,
   }) {
     return CommunityPost(
       id: id ?? this.id,
@@ -66,6 +69,7 @@ class CommunityPost {
       photoUrls: photoUrls ?? this.photoUrls,
       createdAt: createdAt ?? this.createdAt,
       likeCount: likeCount ?? this.likeCount,
+      commentCount: commentCount ?? this.commentCount,
     );
   }
 
@@ -85,6 +89,7 @@ class CommunityPost {
       'photoBase64': photoBase64,
       'createdAt': createdAt,
       'likeCount': likeCount,
+      'commentCount': commentCount,
     };
   }
 
@@ -121,6 +126,7 @@ class CommunityPost {
       photoUrls: urls,
       createdAt: _parseCreatedAt(map['createdAt']),
       likeCount: (map['likeCount'] as num?)?.toInt() ?? 0,
+      commentCount: (map['commentCount'] as num?)?.toInt() ?? 0,
     );
   }
 

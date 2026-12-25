@@ -24,6 +24,7 @@ dependencies:
   flutter_dotenv: ^5.2.1
   mime: ^2.1.0
   image: ^4.2.0
+  audioplayers: ^6.1.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -37,6 +38,7 @@ flutter:
   assets:
     - assets/images/kissan_logo.png
     - assets/images/welcome_background.jpg
+    - assets/audio/audiocutter_facebook-like-sound-effect2.mp3
     - assets/fvl_images/fruits/
     - assets/fvl_images/vegetables/
     - assets/fvl_images/leaves/

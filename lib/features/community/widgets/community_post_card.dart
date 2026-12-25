@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:audioplayers/audioplayers.dart';
 
 import '../models/community_post_model.dart';
 import '../services/community_post_repository.dart';
@@ -46,6 +47,7 @@ class CommunityPostCard extends StatefulWidget {
 class _CommunityPostCardState extends State<CommunityPostCard> {
   bool _liked = false;
   late int _localLikeCount;
+  final AudioPlayer _audioPlayer = AudioPlayer();
 
   CommunityPost get _post => widget.post;
 
@@ -54,6 +56,12 @@ class _CommunityPostCardState extends State<CommunityPostCard> {
     super.initState();
     _localLikeCount = _post.likeCount;
     _initLiked();
+  }
+
+  @override
+  void dispose() {
+    _audioPlayer.dispose();
+    super.dispose();
   }
 
   Future<void> _initLiked() async {
@@ -75,6 +83,10 @@ class _CommunityPostCardState extends State<CommunityPostCard> {
   int get _likeCount => _localLikeCount;
 
   void _toggleLike() {
+    _audioPlayer.stop();
+    _audioPlayer
+        .play(AssetSource('audio/audiocutter_facebook-like-sound-effect2.mp3'))
+        .catchError((e) => debugPrint('Like sound error: $e'));
     final wasLiked = _liked;
     setState(() {
       _liked = !wasLiked;

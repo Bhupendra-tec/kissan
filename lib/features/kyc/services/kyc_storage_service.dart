@@ -1,69 +1,245 @@
+import 'dart:convert';
 import 'dart:io';
-import 'package:firebase_storage/firebase_storage.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:http/http.dart' as http;
+
+import '../../../core/config/api_config.dart';
 import '../models/kyc_document_model.dart';
 import '../../home/screens/main_navigation_screen.dart';
 
+class UploadedDocResult {
+  final String publicId;
+  final String assetId;
+  final String resourceType;
+  final String assetType;
+  final String format;
+  final int fileSize;
+
+  UploadedDocResult({
+    required this.publicId,
+    required this.assetId,
+    required this.resourceType,
+    required this.assetType,
+    required this.format,
+    required this.fileSize,
+  });
+}
+
 class KycStorageService {
-  final FirebaseStorage _storage = FirebaseStorage.instance;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final http.Client _httpClient;
 
-  Future<String> uploadDocument(String userId, String documentKey, File file) async {
+  KycStorageService({http.Client? httpClient})
+    : _httpClient = httpClient ?? http.Client();
+
+  /// Requests a signed authorization from Flask and uploads directly
+  /// to Cloudinary. The Cloudinary API secret never enters the app.
+  Future<UploadedDocResult> uploadDocument(
+    String userId,
+    String documentKey,
+    File file,
+  ) async {
+    final currentUser = _auth.currentUser;
+
+    if (currentUser == null || currentUser.uid != userId) {
+      throw Exception('Authentication error. Please log in again.');
+    }
+
+    final fileSize = await file.length();
+
+    if (fileSize <= 0 || fileSize > 5 * 1024 * 1024) {
+      throw Exception('File must be between 1 byte and 5 MB.');
+    }
+
     final fileName = file.path.split('/').last;
-    // e.g. kyc_documents/user123/citizenship_front/filename.jpg
-    final storagePath = 'kyc_documents/$userId/$documentKey/$fileName';
+    final extension = fileName.contains('.')
+        ? fileName.split('.').last.toLowerCase()
+        : '';
 
-    final ref = _storage.ref().child(storagePath);
+    if (!['jpg', 'jpeg', 'png', 'pdf'].contains(extension)) {
+      throw Exception('Unsupported file format.');
+    }
 
-    // Determine content type roughly
-    final ext = fileName.split('.').last.toLowerCase();
-    String contentType = 'application/octet-stream';
-    if (ext == 'pdf') contentType = 'application/pdf';
-    if (ext == 'jpg' || ext == 'jpeg') contentType = 'image/jpeg';
-    if (ext == 'png') contentType = 'image/png';
+    final resourceType = extension == 'pdf' ? 'raw' : 'image';
 
-    final uploadTask = await ref.putFile(
-      file,
-      SettableMetadata(contentType: contentType),
+    // Step 1: Obtain Firebase ID token.
+    final idToken = await currentUser.getIdToken(true);
+
+    if (idToken == null || idToken.isEmpty) {
+      throw Exception('Could not verify your login session.');
+    }
+
+    // Step 2: Request upload signature from Flask.
+    final signatureResponse = await _httpClient
+        .post(
+          ApiConfig.kycUploadSignatureUri,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $idToken',
+          },
+          body: jsonEncode({
+            'documentKey': documentKey,
+            'format': extension,
+            'fileSize': fileSize,
+          }),
+        )
+        .timeout(const Duration(seconds: 30));
+
+    final signatureData = jsonDecode(signatureResponse.body);
+
+    if (signatureResponse.statusCode != 200 ||
+        signatureData['success'] != true) {
+      throw Exception(
+        signatureData['message'] ?? 'Could not authorize document upload.',
+      );
+    }
+
+    final upload = signatureData['upload'];
+
+    if (upload == null) {
+      throw Exception('Invalid upload authorization response.');
+    }
+
+    final cloudName = upload['cloudName'] as String;
+    final apiKey = upload['apiKey'] as String;
+    final signature = upload['signature'] as String;
+    final timestamp = upload['timestamp'].toString();
+    final folder = upload['folder'] as String;
+    final publicId = upload['publicId'] as String;
+    final assetType = upload['assetType'] as String;
+    final allowedFormats = upload['allowedFormats'] as String;
+
+    if (upload['resourceType'] != resourceType) {
+      throw Exception('Invalid upload resource type.');
+    }
+
+    // Step 3: Upload directly to Cloudinary.
+    final cloudinaryUri = Uri.parse(
+      'https://api.cloudinary.com/v1_1/$cloudName/$resourceType/upload',
     );
 
-    return await uploadTask.ref.getDownloadURL(); // While rules say store path, getting URL for preview is fine, but we'll save the path in DB.
+    final request = http.MultipartRequest('POST', cloudinaryUri);
+
+    request.fields.addAll({
+      'api_key': apiKey,
+      'timestamp': timestamp,
+      'folder': folder,
+      'public_id': publicId,
+      'type': assetType,
+      'overwrite': 'false',
+      'allowed_formats': allowedFormats,
+      'signature': signature,
+    });
+
+    request.files.add(await http.MultipartFile.fromPath('file', file.path));
+
+    final streamedResponse = await _httpClient
+        .send(request)
+        .timeout(const Duration(minutes: 2));
+
+    final uploadResponse = await http.Response.fromStream(streamedResponse);
+
+    final cloudinaryData = jsonDecode(uploadResponse.body);
+
+    if (uploadResponse.statusCode != 200) {
+      throw Exception(
+        cloudinaryData['error']?['message'] ?? 'Cloudinary upload failed.',
+      );
+    }
+
+    // Step 4: Validate the essential Cloudinary response fields.
+    final uploadedPublicId = cloudinaryData['public_id'] as String?;
+    final uploadedAssetId = cloudinaryData['asset_id'] as String?;
+    final uploadedResourceType = cloudinaryData['resource_type'] as String?;
+    final uploadedType = cloudinaryData['type'] as String?;
+    final uploadedFormat = cloudinaryData['format'] as String?;
+    final uploadedBytes = cloudinaryData['bytes'];
+
+    final expectedPublicId = '$folder/$publicId';
+
+    if (uploadedPublicId != expectedPublicId ||
+        uploadedAssetId == null ||
+        uploadedResourceType != resourceType ||
+        uploadedType != assetType ||
+        uploadedFormat == null ||
+        uploadedBytes is! int ||
+        uploadedBytes <= 0 ||
+        uploadedBytes > 5 * 1024 * 1024) {
+      throw Exception('Uploaded file verification failed. Contact support.');
+    }
+
+    return UploadedDocResult(
+      publicId: uploadedPublicId!,
+      assetId: uploadedAssetId,
+      resourceType: uploadedResourceType!,
+      assetType: uploadedType!,
+      format: uploadedFormat,
+      fileSize: uploadedBytes,
+    );
   }
 
+  /// Sends verified Cloudinary metadata to Flask.
+  /// Flask verifies the assets and writes the Firestore records.
   Future<void> submitKycData({
     required String userId,
+    required String fullName,
+    required String email,
     required UserRole role,
     required Map<String, dynamic> textFieldsData,
     required List<KycDocumentData> uploadedDocuments,
   }) async {
-    final submissionId = _firestore.collection('kyc_submissions').doc().id;
+    final currentUser = _auth.currentUser;
 
-    final docMap = uploadedDocuments.map((doc) => doc.toMap()).toList();
+    if (currentUser == null || currentUser.uid != userId) {
+      throw Exception('Authentication error. Please log in again.');
+    }
 
-    final data = {
-      'userId': userId,
-      'role': role.name,
-      'submissionId': submissionId,
-      'status': 'submitted',
-      'personalDetails': textFieldsData,
-      'documents': docMap,
-      'createdAt': FieldValue.serverTimestamp(),
-      'submittedAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    };
+    final idToken = await currentUser.getIdToken(true);
 
-    // Use a batch to update both the submission document and the user's status safely.
-    final batch = _firestore.batch();
+    if (idToken == null || idToken.isEmpty) {
+      throw Exception('Could not verify your login session.');
+    }
 
-    final submissionRef = _firestore.collection('kyc_submissions').doc(userId);
-    batch.set(submissionRef, data);
+    final response = await _httpClient
+        .post(
+          ApiConfig.kycSubmitUri,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $idToken',
+          },
+          body: jsonEncode({
+            'personalDetails': textFieldsData,
+            'documents': uploadedDocuments
+                .map((document) => document.toMap())
+                .toList(),
+          }),
+        )
+        .timeout(const Duration(seconds: 60));
 
-    final userRef = _firestore.collection('users').doc(userId);
-    batch.update(userRef, {
-      'kycStatus': 'submitted',
-      'kycUpdatedAt': FieldValue.serverTimestamp(),
-    });
+    Map<String, dynamic> responseData;
 
-    await batch.commit();
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException('Invalid response format.');
+      }
+      responseData = decoded;
+    } catch (_) {
+      throw Exception(
+        'The server returned an invalid response '
+        '(HTTP ${response.statusCode}).',
+      );
+    }
+
+    if (response.statusCode != 200 || responseData['success'] != true) {
+      throw Exception(
+        responseData['message'] ?? 'Could not submit KYC documents.',
+      );
+    }
+  }
+
+  void dispose() {
+    _httpClient.close();
   }
 }

@@ -59,6 +59,45 @@ service cloud.firestore {
         && resource.data.sellerUid == request.auth.uid;
     }
 
+    // WAREHOUSES — restricted to the owning wholesaler
+    match /warehouses/{warehouseId} {
+      allow read: if request.auth != null
+        && resource.data.wholesalerId == request.auth.uid;
+
+      allow create: if request.auth != null
+        && request.resource.data.wholesalerId == request.auth.uid;
+
+      allow update: if request.auth != null
+        && resource.data.wholesalerId == request.auth.uid
+        && request.resource.data.wholesalerId == request.auth.uid;
+
+      allow delete: if request.auth != null
+        && resource.data.wholesalerId == request.auth.uid;
+    }
+
+    // STOCK MOVEMENTS — validated against the associated warehouse owner
+    match /stock_movements/{movementId} {
+      allow read: if request.auth != null
+        && exists(/databases/$(database)/documents/warehouses/$(resource.data.warehouseId))
+        && get(/databases/$(database)/documents/warehouses/$(resource.data.warehouseId)).data.wholesalerId == request.auth.uid;
+
+      allow create: if request.auth != null
+        && request.resource.data.wholesalerId == request.auth.uid
+        && exists(/databases/$(database)/documents/warehouses/$(request.resource.data.warehouseId))
+        && get(/databases/$(database)/documents/warehouses/$(request.resource.data.warehouseId)).data.wholesalerId == request.auth.uid;
+
+      allow update: if request.auth != null
+        && resource.data.wholesalerId == request.auth.uid
+        && request.resource.data.wholesalerId == request.auth.uid
+        && exists(/databases/$(database)/documents/warehouses/$(resource.data.warehouseId))
+        && get(/databases/$(database)/documents/warehouses/$(resource.data.warehouseId)).data.wholesalerId == request.auth.uid;
+
+      allow delete: if request.auth != null
+        && resource.data.wholesalerId == request.auth.uid
+        && exists(/databases/$(database)/documents/warehouses/$(resource.data.warehouseId))
+        && get(/databases/$(database)/documents/warehouses/$(resource.data.warehouseId)).data.wholesalerId == request.auth.uid;
+    }
+
     // DEFAULT DENY
     match /{document=**} {
       allow read, write: if false;

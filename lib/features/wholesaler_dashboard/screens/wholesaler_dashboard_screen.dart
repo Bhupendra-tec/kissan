@@ -1,23 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import '../../kyc/shared/theme/kyc_theme.dart';
 import '../../kyc/shared/widgets/kyc_alert_banner.dart';
 import '../../kyc/shared/widgets/kyc_dialog.dart';
-import '../../kyc/shared/screens/universal_kyc_screen.dart';
 import '../../kyc/wholesaler/wholesaler_kyc_repository.dart';
 import '../../authentication/presentation/providers/auth_provider.dart';
+import '../../kyc/wholesaler/screens/wholesaler_kyc_screen.dart';
+import '../../wholesaler/viewmodel/warehouse_viewmodel.dart';
+import '../../wholesaler/screens/warehouse_management_screen.dart';
 import 'wholesale_trading_screen.dart';
 import 'price_negotiation_screen.dart';
 import 'wholesale_management_screen.dart';
 
-class WholesalerDashboardScreen extends StatefulWidget {
+class WholesalerDashboardScreen extends StatelessWidget {
   const WholesalerDashboardScreen({super.key});
 
   @override
-  State<WholesalerDashboardScreen> createState() => _WholesalerDashboardScreenState();
+  Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    return ChangeNotifierProvider(
+      create: (_) => WarehouseViewModel(wholesalerId: uid),
+      child: const _WholesalerDashboardView(),
+    );
+  }
 }
 
-class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
+class _WholesalerDashboardView extends StatefulWidget {
+  const _WholesalerDashboardView();
+
+  @override
+  State<_WholesalerDashboardView> createState() => _WholesalerDashboardViewState();
+}
+
+class _WholesalerDashboardViewState extends State<_WholesalerDashboardView> {
   KYCVerificationStatus _status = KYCVerificationStatus.unverified;
   bool _prompted = false;
   final WholesalerKYCRepository _kycRepo = WholesalerKYCRepository();
@@ -71,7 +87,7 @@ class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
     final result = await Navigator.push<KYCVerificationStatus?>(
       context,
       MaterialPageRoute(
-        builder: (context) => const UniversalKycScreen(),
+        builder: (context) => const WholesalerKYCScreen(),
       ),
     );
 
@@ -199,6 +215,7 @@ class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final isVerified = _status == KYCVerificationStatus.verified;
+    final warehouseVm = Provider.of<WarehouseViewModel>(context);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FA),
@@ -219,18 +236,15 @@ class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // KYC Status Alert Banner
                   KYCStatusAlertBanner(
                     status: _status,
                     onClickHere: _openWholesalerKYCScreen,
                   ),
                   const SizedBox(height: 16),
-
-                  // Overview Cards
                   _buildOverviewGrid(),
+                  const SizedBox(height: 16),
+                  _buildWarehouseOverviewCard(context, warehouseVm),
                   const SizedBox(height: 24),
-
-                  // Feature Modules Navigation
                   const Text('Dashboard Modules', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 12),
                   _buildModuleCard(
@@ -259,10 +273,7 @@ class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
                     const WholesaleManagementScreen(),
                     isVerified,
                   ),
-
                   const SizedBox(height: 24),
-
-                  // Recent Transactions (Mock)
                   const Text('Recent Deliveries & Transactions', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 12),
                   _buildRecentTransactions(),
@@ -272,6 +283,97 @@ class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildWarehouseOverviewCard(BuildContext context, WarehouseViewModel warehouseVm) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: Colors.grey.shade200),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Expanded(
+                  child: Row(
+                    children: [
+                      Icon(Icons.warehouse, color: Color(0xFF0F7D3A), size: 20),
+                      SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Warehouse Summary',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(50, 30)),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ChangeNotifierProvider.value(
+                          value: warehouseVm,
+                          child: const WarehouseManagementScreen(),
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text('Manage', style: TextStyle(color: Color(0xFF0F7D3A), fontWeight: FontWeight.bold, fontSize: 13)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                Expanded(child: _buildSummaryMetric('Warehouses', '${warehouseVm.totalWarehouses}')),
+                Expanded(child: _buildSummaryMetric('Total Cap.', '${warehouseVm.totalCapacityTonnes.toStringAsFixed(0)} T')),
+                Expanded(child: _buildSummaryMetric('Occupied', '${warehouseVm.occupiedCapacityTonnes.toStringAsFixed(0)} T')),
+                Expanded(child: _buildSummaryMetric('Available', '${warehouseVm.availableCapacityTonnes.toStringAsFixed(0)} T')),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Storage Utilization: ${warehouseVm.overallUtilization.toStringAsFixed(1)}%', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey.shade700)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: warehouseVm.totalCapacityTonnes > 0 ? warehouseVm.occupiedCapacityTonnes / warehouseVm.totalCapacityTonnes : 0.0,
+                backgroundColor: Colors.grey.shade200,
+                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF0F7D3A)),
+                minHeight: 8,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSummaryMetric(String label, String value) {
+    return Column(
+      children: [
+        Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87), textAlign: TextAlign.center),
+        const SizedBox(height: 2),
+        Text(label, style: TextStyle(fontSize: 10, color: Colors.grey.shade600), textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ],
     );
   }
 

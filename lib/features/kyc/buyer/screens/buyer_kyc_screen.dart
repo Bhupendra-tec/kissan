@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../shared/theme/kyc_theme.dart';
 import '../../shared/widgets/kyc_button.dart';
 import '../../shared/widgets/kyc_text_field.dart';
@@ -32,8 +33,10 @@ class _BuyerKYCScreenState extends State<BuyerKYCScreen> {
 
   String _selectedBuyerType = BuyerKYCConstants.buyerTypes[0];
   String _selectedIdType = BuyerKYCConstants.idDocumentTypes[0];
-  String _selectedRadius = BuyerKYCConstants.buyingRadiusOptions[1]; // Within 10 km
-  String _selectedPayment = BuyerKYCConstants.paymentMethods[0]; // eSewa / Khalti
+  String _selectedRadius =
+      BuyerKYCConstants.buyingRadiusOptions[1]; // Within 10 km
+  String _selectedPayment =
+      BuyerKYCConstants.paymentMethods[0]; // eSewa / Khalti
 
   @override
   void initState() {
@@ -43,7 +46,9 @@ class _BuyerKYCScreenState extends State<BuyerKYCScreen> {
     _locationCtrl = TextEditingController(text: widget.initialLocation);
     _idNumberCtrl = TextEditingController(text: '12-01-79-08312');
     _panNumberCtrl = TextEditingController(text: '609182374');
-    _preferredProductsCtrl = TextEditingController(text: 'Vegetables, Fruits, Dairy');
+    _preferredProductsCtrl = TextEditingController(
+      text: 'Vegetables, Fruits, Dairy',
+    );
     _monthlyBudgetCtrl = TextEditingController(text: '250000');
   }
 
@@ -62,7 +67,9 @@ class _BuyerKYCScreenState extends State<BuyerKYCScreen> {
   void _handleSubmit() {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Buyer KYC submitted successfully. Verification under review!'),
+        content: Text(
+          'Buyer KYC submitted successfully. Verification under review!',
+        ),
         backgroundColor: Color(0xFFD97706),
         duration: Duration(seconds: 3),
       ),
@@ -79,10 +86,17 @@ class _BuyerKYCScreenState extends State<BuyerKYCScreen> {
           children: [
             // Top Green Header Banner
             Container(
-              padding: const EdgeInsets.only(left: 12, right: 16, top: 12, bottom: 20),
+              padding: const EdgeInsets.only(
+                left: 12,
+                right: 16,
+                top: 12,
+                bottom: 20,
+              ),
               decoration: const BoxDecoration(
                 color: KYCDashboardTheme.primaryBlue,
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(24),
+                ),
               ),
               child: Row(
                 children: [
@@ -106,10 +120,7 @@ class _BuyerKYCScreenState extends State<BuyerKYCScreen> {
                         SizedBox(height: 2),
                         Text(
                           'Verify buyer identity & procurement limits',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.white70,
-                          ),
+                          style: TextStyle(fontSize: 12, color: Colors.white70),
                         ),
                       ],
                     ),

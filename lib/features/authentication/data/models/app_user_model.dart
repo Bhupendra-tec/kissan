@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../../../home/screens/main_navigation_screen.dart';
 
 class AppUserModel {
@@ -73,9 +74,13 @@ class AppUserModel {
       'isProfileComplete': isProfileComplete,
       'accountStatus': accountStatus,
       'kycStatus': kycStatus,
-      'createdAt': createdAt != null ? Timestamp.fromDate(createdAt!) : FieldValue.serverTimestamp(),
+      'createdAt': createdAt != null
+          ? Timestamp.fromDate(createdAt!)
+          : FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
-      'lastLoginAt': lastLoginAt != null ? Timestamp.fromDate(lastLoginAt!) : FieldValue.serverTimestamp(),
+      'lastLoginAt': lastLoginAt != null
+          ? Timestamp.fromDate(lastLoginAt!)
+          : FieldValue.serverTimestamp(),
     };
   }
 

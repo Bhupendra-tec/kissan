@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -50,9 +51,8 @@ class DarkProfileAvatar extends StatelessWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to pick image: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Failed to pick image: $e')));
       }
     }
   }
@@ -81,7 +81,9 @@ class DarkProfileAvatar extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 ListTile(
-                  leading: const ContainerBoxIcon(icon: Icons.photo_library_outlined),
+                  leading: const ContainerBoxIcon(
+                    icon: Icons.photo_library_outlined,
+                  ),
                   title: const Text(
                     'Choose from Gallery',
                     style: TextStyle(color: DarkProfileTheme.textWhite),
@@ -92,7 +94,9 @@ class DarkProfileAvatar extends StatelessWidget {
                   },
                 ),
                 ListTile(
-                  leading: const ContainerBoxIcon(icon: Icons.camera_alt_outlined),
+                  leading: const ContainerBoxIcon(
+                    icon: Icons.camera_alt_outlined,
+                  ),
                   title: const Text(
                     'Take a Photo (Camera)',
                     style: TextStyle(color: DarkProfileTheme.textWhite),
@@ -114,7 +118,9 @@ class DarkProfileAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget imageWidget;
 
-    if (avatarPath != null && avatarPath!.isNotEmpty && File(avatarPath!).existsSync()) {
+    if (avatarPath != null &&
+        avatarPath!.isNotEmpty &&
+        File(avatarPath!).existsSync()) {
       imageWidget = Image.file(
         File(avatarPath!),
         fit: BoxFit.cover,
@@ -324,14 +330,14 @@ class DarkBannerCard extends StatelessWidget {
                       size: 78,
                     ),
                     const SizedBox(width: 14),
-// Name & Details
-                      Flexible(
-                        fit: FlexFit.loose,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minWidth: 0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
+                    // Name & Details
+                    Flexible(
+                      fit: FlexFit.loose,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -402,7 +408,9 @@ class DarkBannerCard extends StatelessWidget {
                                 Flexible(
                                   fit: FlexFit.loose,
                                   child: Text(
-                                    location.isEmpty ? 'Set Location' : location,
+                                    location.isEmpty
+                                        ? 'Set Location'
+                                        : location,
                                     style: const TextStyle(
                                       color: DarkProfileTheme.textMuted,
                                       fontSize: 13,
@@ -417,36 +425,40 @@ class DarkBannerCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                      // Edit Profile Button
-                      Flexible(
-                        fit: FlexFit.loose,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 130),
-                          child: OutlinedButton.icon(
-                            onPressed: onEditPressed,
-                            icon: const Icon(Icons.edit, size: 14, color: Colors.white),
-                            label: const Text(
-                              'Edit Profile',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
+                    // Edit Profile Button
+                    Flexible(
+                      fit: FlexFit.loose,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 130),
+                        child: OutlinedButton.icon(
+                          onPressed: onEditPressed,
+                          icon: const Icon(
+                            Icons.edit,
+                            size: 14,
+                            color: Colors.white,
+                          ),
+                          label: const Text(
+                            'Edit Profile',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
                             ),
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              side: const BorderSide(color: Colors.white38),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
-                              ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            side: const BorderSide(color: Colors.white38),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
                             ),
                           ),
                         ),
                       ),
-                    ],
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 18),
                 const Divider(color: Colors.white12, height: 1),
@@ -531,11 +543,7 @@ class DarkSectionHeader extends StatelessWidget {
   final IconData icon;
   final String title;
 
-  const DarkSectionHeader({
-    super.key,
-    required this.icon,
-    required this.title,
-  });
+  const DarkSectionHeader({super.key, required this.icon, required this.title});
 
   @override
   Widget build(BuildContext context) {
@@ -606,15 +614,12 @@ class DarkInfoRow extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                ? trailingWidget,
+                ?trailingWidget,
               ],
             ),
           ),
           if (hasDivider)
-            const Divider(
-              color: DarkProfileTheme.dividerDark,
-              height: 1,
-            ),
+            const Divider(color: DarkProfileTheme.dividerDark, height: 1),
         ],
       ),
     );
@@ -678,10 +683,7 @@ class DarkVerificationBanner extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(
-              Icons.chevron_right,
-              color: DarkProfileTheme.textMuted,
-            ),
+            const Icon(Icons.chevron_right, color: DarkProfileTheme.textMuted),
           ],
         ),
       ),

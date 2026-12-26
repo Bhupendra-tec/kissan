@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/kyc_theme.dart';
 
 /// Account Information Card Template.

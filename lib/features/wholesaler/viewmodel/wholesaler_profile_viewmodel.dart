@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
 import '../model/wholesaler_profile_model.dart';
 import '../repository/wholesaler_profile_repository.dart';
 import '../repository/wholesaler_profile_repository_impl.dart';
@@ -13,7 +15,7 @@ class WholesalerProfileViewModel extends ChangeNotifier {
   StreamSubscription<WholesalerProfileModel?>? _subscription;
 
   WholesalerProfileViewModel({WholesalerProfileRepository? repository})
-      : _repository = repository ?? WholesalerProfileRepositoryImpl() {
+    : _repository = repository ?? WholesalerProfileRepositoryImpl() {
     _init();
   }
 
@@ -33,19 +35,21 @@ class WholesalerProfileViewModel extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
 
-    _subscription = _repository.streamProfile(uid).listen(
-      (profileModel) {
-        _profile = profileModel;
-        _isLoading = false;
-        _errorMessage = null;
-        notifyListeners();
-      },
-      onError: (error) {
-        _isLoading = false;
-        _errorMessage = error.toString();
-        notifyListeners();
-      },
-    );
+    _subscription = _repository
+        .streamProfile(uid)
+        .listen(
+          (profileModel) {
+            _profile = profileModel;
+            _isLoading = false;
+            _errorMessage = null;
+            notifyListeners();
+          },
+          onError: (error) {
+            _isLoading = false;
+            _errorMessage = error.toString();
+            notifyListeners();
+          },
+        );
   }
 
   Future<bool> updateProfileData(Map<String, dynamic> data) async {

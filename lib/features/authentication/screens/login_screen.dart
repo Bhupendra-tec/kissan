@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../presentation/providers/auth_provider.dart';
 import 'signup_screen.dart';
 import 'forgot_password_screen.dart';
@@ -34,10 +35,7 @@ class _LoginScreenState extends State<LoginScreen> {
         children: [
           const Text(
             'Login',
-            style: TextStyle(
-              fontSize: 38,
-              color: Color(0xFF333333),
-            ),
+            style: TextStyle(fontSize: 38, color: Color(0xFF333333)),
           ),
 
           const SizedBox(height: 30),
@@ -62,30 +60,36 @@ class _LoginScreenState extends State<LoginScreen> {
             width: double.infinity,
             height: 60,
             child: ElevatedButton(
-              onPressed: auth.isLoading ? null : () async {
-                final email = _emailCtrl.text.trim();
-                final password = _passwordCtrl.text.trim();
-                
-                if (email.isEmpty || password.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Please fill all fields')),
-                  );
-                  return;
-                }
+              onPressed: auth.isLoading
+                  ? null
+                  : () async {
+                      final email = _emailCtrl.text.trim();
+                      final password = _passwordCtrl.text.trim();
 
-                final success = await auth.login(email, password);
-                if (success && context.mounted) {
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(builder: (_) => const AuthWrapper()),
-                    (route) => false,
-                  );
-                } else if (context.mounted && auth.errorMessage != null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(auth.errorMessage!)),
-                  );
-                }
-              },
+                      if (email.isEmpty || password.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Please fill all fields'),
+                          ),
+                        );
+                        return;
+                      }
+
+                      final success = await auth.login(email, password);
+                      if (success && context.mounted) {
+                        Navigator.pushAndRemoveUntil(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const AuthWrapper(),
+                          ),
+                          (route) => false,
+                        );
+                      } else if (context.mounted && auth.errorMessage != null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(auth.errorMessage!)),
+                        );
+                      }
+                    },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF0798F5),
                 foregroundColor: Colors.white,
@@ -93,12 +97,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              child: auth.isLoading 
+              child: auth.isLoading
                   ? const CircularProgressIndicator(color: Colors.white)
-                  : const Text(
-                      'Login',
-                      style: TextStyle(fontSize: 19),
-                    ),
+                  : const Text('Login', style: TextStyle(fontSize: 19)),
             ),
           ),
 
@@ -113,10 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
             },
             child: const Text(
               'Forgot password?',
-              style: TextStyle(
-                color: Colors.blue,
-                fontSize: 17,
-              ),
+              style: TextStyle(color: Colors.blue, fontSize: 17),
             ),
           ),
 
@@ -128,21 +126,25 @@ class _LoginScreenState extends State<LoginScreen> {
 
           GoogleAuthButton(
             text: 'Continue with Google',
-            onPressed: auth.isLoading ? null : () {
-              auth.signInWithGoogle().then((success) {
-                if (success && context.mounted) {
-                  Navigator.pushAndRemoveUntil(
-                    context,
-                    MaterialPageRoute(builder: (_) => const AuthWrapper()),
-                    (route) => false,
-                  );
-                } else if (context.mounted && auth.errorMessage != null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(auth.errorMessage!)),
-                  );
-                }
-              });
-            },
+            onPressed: auth.isLoading
+                ? null
+                : () {
+                    auth.signInWithGoogle().then((success) {
+                      if (success && context.mounted) {
+                        Navigator.pushAndRemoveUntil(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const AuthWrapper(),
+                          ),
+                          (route) => false,
+                        );
+                      } else if (context.mounted && auth.errorMessage != null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(auth.errorMessage!)),
+                        );
+                      }
+                    });
+                  },
           ),
 
           const SizedBox(height: 18),
@@ -151,9 +153,7 @@ class _LoginScreenState extends State<LoginScreen> {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (_) => const SignupScreen(),
-                ),
+                MaterialPageRoute(builder: (_) => const SignupScreen()),
               );
             },
             child: const Text('New to Kissan? Create an account'),
@@ -174,10 +174,7 @@ class _OrDivider extends StatelessWidget {
         Expanded(child: Divider(color: Colors.black, thickness: 1)),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 15),
-          child: Text(
-            'or',
-            style: TextStyle(fontSize: 19),
-          ),
+          child: Text('or', style: TextStyle(fontSize: 19)),
         ),
         Expanded(child: Divider(color: Colors.black, thickness: 1)),
       ],

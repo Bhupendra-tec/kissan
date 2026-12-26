@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/kyc_theme.dart';
 
 /// Status Alert Banner Template (Unverified Red vs Submitted Amber vs Verified Green).
@@ -20,7 +21,9 @@ class KYCStatusAlertBanner extends StatelessWidget {
         decoration: BoxDecoration(
           color: KYCDashboardTheme.alertGreenBg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: KYCDashboardTheme.alertGreenBorder.withValues(alpha: 0.6)),
+          border: Border.all(
+            color: KYCDashboardTheme.alertGreenBorder.withValues(alpha: 0.6),
+          ),
         ),
         child: Row(
           children: [
@@ -30,11 +33,7 @@ class KYCStatusAlertBanner extends StatelessWidget {
                 color: Color(0xFF10B981),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
-                Icons.check,
-                color: Colors.white,
-                size: 18,
-              ),
+              child: const Icon(Icons.check, color: Colors.white, size: 18),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -71,7 +70,9 @@ class KYCStatusAlertBanner extends StatelessWidget {
         decoration: BoxDecoration(
           color: KYCDashboardTheme.alertAmberBg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: KYCDashboardTheme.alertAmberBorder.withValues(alpha: 0.6)),
+          border: Border.all(
+            color: KYCDashboardTheme.alertAmberBorder.withValues(alpha: 0.6),
+          ),
         ),
         child: Row(
           children: [
@@ -121,7 +122,9 @@ class KYCStatusAlertBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: KYCDashboardTheme.alertRedBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: KYCDashboardTheme.alertRedBorder.withValues(alpha: 0.4)),
+        border: Border.all(
+          color: KYCDashboardTheme.alertRedBorder.withValues(alpha: 0.4),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

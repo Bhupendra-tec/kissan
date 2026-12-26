@@ -4,6 +4,7 @@
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../model/product_model.dart';
 import 'add_product_repository.dart';
 
@@ -15,8 +16,8 @@ class AddProductRepositoryImpl implements AddProductRepository {
   AddProductRepositoryImpl({
     FirebaseFirestore? firestore,
     FirebaseAuth? firebaseAuth,
-  })  : _firestore = firestore ?? FirebaseFirestore.instance,
-        _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
+  }) : _firestore = firestore ?? FirebaseFirestore.instance,
+       _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
 
   @override
   String? get currentUid => _firebaseAuth.currentUser?.uid;

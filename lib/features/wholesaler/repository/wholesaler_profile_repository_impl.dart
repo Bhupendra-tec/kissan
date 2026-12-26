@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../model/wholesaler_profile_model.dart';
 import 'wholesaler_profile_repository.dart';
 
@@ -10,8 +11,8 @@ class WholesalerProfileRepositoryImpl implements WholesalerProfileRepository {
   WholesalerProfileRepositoryImpl({
     FirebaseFirestore? firestore,
     FirebaseAuth? firebaseAuth,
-  })  : _firestore = firestore ?? FirebaseFirestore.instance,
-        _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
+  }) : _firestore = firestore ?? FirebaseFirestore.instance,
+       _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
 
   @override
   String? get currentUid => _firebaseAuth.currentUser?.uid;

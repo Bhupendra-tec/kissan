@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../shared/theme/kyc_theme.dart';
 import '../../shared/widgets/kyc_account_info.dart';
 import '../../shared/widgets/kyc_alert_banner.dart';
@@ -65,9 +66,7 @@ class _TemporaryWholesalerDashboardState
   Future<void> _openWholesalerKYCScreen() async {
     final result = await Navigator.push<KYCVerificationStatus?>(
       context,
-      MaterialPageRoute(
-        builder: (context) => const WholesalerKYCScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const WholesalerKYCScreen()),
     );
 
     if (result != null) {
@@ -75,6 +74,24 @@ class _TemporaryWholesalerDashboardState
         _status = result;
       });
       _kycRepo.updateStatus(result);
+    }
+  }
+
+  void _toggleTestStatus(KYCVerificationStatus newStatus) {
+    setState(() {
+      _status = newStatus;
+    });
+    _kycRepo.updateStatus(newStatus);
+
+    if (newStatus == KYCVerificationStatus.verified) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Wholesaler KYC Verified! Full procurement & escrow unlocked.',
+          ),
+          backgroundColor: Color(0xFF10B981),
+        ),
+      );
     }
   }
 
@@ -87,6 +104,38 @@ class _TemporaryWholesalerDashboardState
           children: [
             // Production: No manual KYC state switcher toolbar
             // KYC status is fetched from Firestore in production
+            // State Switcher Toolbar (For UI Testing & Review)
+            Container(
+              color: Colors.black87,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(
+                children: [
+                  const Text(
+                    'Wholesaler KYC Demo:',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _buildStateChoiceChip(
+                    'Unverified',
+                    KYCVerificationStatus.unverified,
+                  ),
+                  const SizedBox(width: 6),
+                  _buildStateChoiceChip(
+                    'Submitted',
+                    KYCVerificationStatus.submitted,
+                  ),
+                  const SizedBox(width: 6),
+                  _buildStateChoiceChip(
+                    'Verified',
+                    KYCVerificationStatus.verified,
+                  ),
+                ],
+              ),
+            ),
 
             // 1. TOP HEADER BANNER (Wholesaler Specific Info)
             KYCHeaderBanner(
@@ -174,6 +223,31 @@ class _TemporaryWholesalerDashboardState
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStateChoiceChip(
+    String label,
+    KYCVerificationStatus targetStatus,
+  ) {
+    final isSelected = _status == targetStatus;
+    return GestureDetector(
+      onTap: () => _toggleTestStatus(targetStatus),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: isSelected ? KYCDashboardTheme.primaryBlue : Colors.white12,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected ? Colors.white : Colors.white70,
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ),
     );

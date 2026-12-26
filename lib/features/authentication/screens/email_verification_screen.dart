@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../presentation/providers/auth_provider.dart';
 
 class EmailVerificationScreen extends StatefulWidget {
   const EmailVerificationScreen({super.key});
 
   @override
-  State<EmailVerificationScreen> createState() => _EmailVerificationScreenState();
+  State<EmailVerificationScreen> createState() =>
+      _EmailVerificationScreenState();
 }
 
 class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
@@ -26,7 +28,11 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.mark_email_unread_outlined, size: 80, color: Color(0xFF15963F)),
+            const Icon(
+              Icons.mark_email_unread_outlined,
+              size: 80,
+              color: Color(0xFF15963F),
+            ),
             const SizedBox(height: 24),
             const Text(
               'Verify Your Email',
@@ -43,38 +49,53 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
               width: double.infinity,
               height: 50,
               child: ElevatedButton(
-                onPressed: auth.isLoading ? null : () async {
-                  await auth.reloadUser();
-                },
+                onPressed: auth.isLoading
+                    ? null
+                    : () async {
+                        await auth.reloadUser();
+                      },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF15963F),
                   foregroundColor: Colors.white,
                 ),
                 child: auth.isLoading
                     ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('I have verified, Continue', style: TextStyle(fontSize: 16)),
+                    : const Text(
+                        'I have verified, Continue',
+                        style: TextStyle(fontSize: 16),
+                      ),
               ),
             ),
             const SizedBox(height: 16),
             TextButton(
-              onPressed: auth.isLoading ? null : () async {
-                final success = await auth.sendEmailVerification();
-                if (context.mounted && success) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Verification email sent!')),
-                  );
-                } else if (context.mounted && auth.errorMessage != null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(auth.errorMessage!)),
-                  );
-                }
-              },
-              child: const Text('Resend verification email', style: TextStyle(color: Color(0xFF15963F))),
+              onPressed: auth.isLoading
+                  ? null
+                  : () async {
+                      final success = await auth.sendEmailVerification();
+                      if (context.mounted && success) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Verification email sent!'),
+                          ),
+                        );
+                      } else if (context.mounted && auth.errorMessage != null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(auth.errorMessage!)),
+                        );
+                      }
+                    },
+              child: const Text(
+                'Resend verification email',
+                style: TextStyle(color: Color(0xFF15963F)),
+              ),
             ),
             const Spacer(),
             TextButton(
               onPressed: () => auth.logout(),
-              child: const Text('Cancel & Logout', style: TextStyle(color: Colors.red)),
+              child: const Text(
+                'Cancel & Logout',
+                style: TextStyle(color: Colors.red),
+              ),
             ),
           ],
         ),

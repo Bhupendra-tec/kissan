@@ -4,6 +4,7 @@ import 'package:kissan/features/kyc/shared/screens/universal_kyc_screen.dart';
 import 'package:kissan/features/kyc/shared/widgets/kyc_dialog.dart';
 import 'package:kissan/features/authentication/presentation/providers/auth_provider.dart';
 import 'package:kissan/features/kyc/shared/theme/kyc_theme.dart' show KYCVerificationStatus;
+
 import 'farmer_kyc_repository.dart';
 
 class FarmerDashboard extends StatefulWidget {
@@ -31,6 +32,13 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
 
     // Show KYC popup on initial load if unverified and not shown yet
     // This will be checked after initialization in the listener
+    if (_kycRepo.status == KYCVerificationStatus.unverified &&
+        !_kycRepo.hasShownInitialPopup) {
+      _kycRepo.markPopupShown();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _showKYCPopup();
+      });
+    }
   }
 
   @override
@@ -64,9 +72,7 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
   Future<void> _openKYCScreen() async {
     final result = await Navigator.push<KYCVerificationStatus?>(
       context,
-      MaterialPageRoute(
-        builder: (context) => const UniversalKycScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const UniversalKycScreen()),
     );
 
     if (!mounted) return;
@@ -76,7 +82,9 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
       if (result == KYCVerificationStatus.submitted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('KYC verification request submitted. Waiting for admin approval.'),
+            content: Text(
+              'KYC verification request submitted. Waiting for admin approval.',
+            ),
             backgroundColor: Color(0xFFD97706),
             duration: Duration(seconds: 4),
           ),
@@ -90,7 +98,9 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: Row(
             children: [
               const Icon(Icons.lock_outline, color: Colors.orange, size: 24),
@@ -172,9 +182,15 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    _buildStateChip('Unverified', KYCVerificationStatus.unverified),
+                    _buildStateChip(
+                      'Unverified',
+                      KYCVerificationStatus.unverified,
+                    ),
                     const SizedBox(width: 6),
-                    _buildStateChip('Submitted', KYCVerificationStatus.submitted),
+                    _buildStateChip(
+                      'Submitted',
+                      KYCVerificationStatus.submitted,
+                    ),
                     const SizedBox(width: 6),
                     _buildStateChip('Verified', KYCVerificationStatus.verified),
                   ],
@@ -237,7 +253,10 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                               children: [
                                 IconButton(
                                   onPressed: () {},
-                                  icon: const Icon(Icons.notifications_outlined, color: Color(0xFF1E293B)),
+                                  icon: const Icon(
+                                    Icons.notifications_outlined,
+                                    color: Color(0xFF1E293B),
+                                  ),
                                 ),
                                 Positioned(
                                   right: 12,
@@ -300,7 +319,11 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.hourglass_top, color: Color(0xFFB45309), size: 22),
+                            const Icon(
+                              Icons.hourglass_top,
+                              color: Color(0xFFB45309),
+                              size: 22,
+                            ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Column(
@@ -317,7 +340,10 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                                   SizedBox(height: 2),
                                   Text(
                                     'Your KYC verification request has been submitted and is waiting for administrator approval.',
-                                    style: TextStyle(color: Color(0xFF78350F), fontSize: 11),
+                                    style: TextStyle(
+                                      color: Color(0xFF78350F),
+                                      fontSize: 11,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -336,7 +362,11 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.error_outline, color: Color(0xFFDC2626), size: 22),
+                            const Icon(
+                              Icons.error_outline,
+                              color: Color(0xFFDC2626),
+                              size: 22,
+                            ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Column(
@@ -353,7 +383,10 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                                   const SizedBox(height: 2),
                                   const Text(
                                     'Complete KYC to unlock escrow limits and corporate procurement.',
-                                    style: TextStyle(color: Color(0xFF991B1B), fontSize: 11),
+                                    style: TextStyle(
+                                      color: Color(0xFF991B1B),
+                                      fontSize: 11,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -363,11 +396,17 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                               style: TextButton.styleFrom(
                                 backgroundColor: const Color(0xFFDC2626),
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
                                 minimumSize: Size.zero,
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
-                              child: const Text('Verify', style: TextStyle(fontSize: 11)),
+                              child: const Text(
+                                'Verify',
+                                style: TextStyle(fontSize: 11),
+                              ),
                             ),
                           ],
                         ),
@@ -388,14 +427,21 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFE8F5E9),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Row(
                             children: const [
-                              Icon(Icons.location_on, size: 14, color: Color(0xFF0F7D3A)),
+                              Icon(
+                                Icons.location_on,
+                                size: 14,
+                                color: Color(0xFF0F7D3A),
+                              ),
                               SizedBox(width: 4),
                               Text(
                                 'Chitwan, Nepal',
@@ -474,31 +520,57 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Row(
                                   children: const [
-                                    Icon(Icons.water_drop, size: 12, color: Colors.blue),
+                                    Icon(
+                                      Icons.water_drop,
+                                      size: 12,
+                                      color: Colors.blue,
+                                    ),
                                     SizedBox(width: 4),
-                                    Text('HUM 68%', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                                    Text(
+                                      'HUM 68%',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
                               const SizedBox(height: 6),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Row(
                                   children: const [
-                                    Icon(Icons.umbrella, size: 12, color: Colors.blueAccent),
+                                    Icon(
+                                      Icons.umbrella,
+                                      size: 12,
+                                      color: Colors.blueAccent,
+                                    ),
                                     SizedBox(width: 4),
-                                    Text('RAIN 20%', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                                    Text(
+                                      'RAIN 20%',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -566,18 +638,24 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                           iconBg: const Color(0xFFEFF6FF),
                           iconColor: const Color(0xFF2563EB),
                           title: 'Sell Produce',
-                          subtitle: isVerified ? 'Direct Listing' : 'Locked (KYC Required)',
+                          subtitle: isVerified
+                              ? 'Direct Listing'
+                              : 'Locked (KYC Required)',
                           isRestricted: !isVerified,
-                          onTap: () => _onFeatureTap('Sell Produce', !isVerified),
+                          onTap: () =>
+                              _onFeatureTap('Sell Produce', !isVerified),
                         ),
                         _buildQuickActionCard(
                           icon: Icons.handshake_outlined,
                           iconBg: const Color(0xFFF3E8FF),
                           iconColor: const Color(0xFF7C3AED),
                           title: 'Find Buyers',
-                          subtitle: isVerified ? 'Verified Leads' : 'Locked (KYC Required)',
+                          subtitle: isVerified
+                              ? 'Verified Leads'
+                              : 'Locked (KYC Required)',
                           isRestricted: !isVerified,
-                          onTap: () => _onFeatureTap('Find Buyers', !isVerified),
+                          onTap: () =>
+                              _onFeatureTap('Find Buyers', !isVerified),
                         ),
                       ],
                     ),
@@ -600,14 +678,21 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                             ),
                             const SizedBox(width: 8),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFE2E8F0),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: const Text(
                                 '3 Active',
-                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF475569),
+                                ),
                               ),
                             ),
                           ],
@@ -633,7 +718,9 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(
+                                color: const Color(0xFFE2E8F0),
+                              ),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -646,28 +733,44 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                                         width: 40,
                                         height: 40,
                                         color: Colors.green.shade100,
-                                        child: const Icon(Icons.grass, color: Color(0xFF0F7D3A)),
+                                        child: const Icon(
+                                          Icons.grass,
+                                          color: Color(0xFF0F7D3A),
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           const Text(
                                             'Paddy (Basmati)',
-                                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1E293B)),
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 13,
+                                              color: Color(0xFF1E293B),
+                                            ),
                                           ),
                                           const SizedBox(height: 2),
                                           Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 2,
+                                            ),
                                             decoration: BoxDecoration(
                                               color: const Color(0xFFE8F5E9),
-                                              borderRadius: BorderRadius.circular(6),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
                                             ),
                                             child: const Text(
                                               'Healthy (96%)',
-                                              style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF2E7D32)),
+                                              style: TextStyle(
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFF2E7D32),
+                                              ),
                                             ),
                                           ),
                                         ],
@@ -677,10 +780,27 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                                 ),
                                 const SizedBox(height: 12),
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: const [
-                                    Text('Stage\nTillering Phase', style: TextStyle(fontSize: 10, color: Color(0xFF64748B), height: 1.2)),
-                                    Text('Est. Harvest\nNov 15', textAlign: TextAlign.right, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF1E293B), height: 1.2)),
+                                    Text(
+                                      'Stage\nTillering Phase',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: Color(0xFF64748B),
+                                        height: 1.2,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Est. Harvest\nNov 15',
+                                      textAlign: TextAlign.right,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF1E293B),
+                                        height: 1.2,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ],
@@ -694,7 +814,9 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(
+                                color: const Color(0xFFE2E8F0),
+                              ),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -707,28 +829,44 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                                         width: 40,
                                         height: 40,
                                         color: Colors.amber.shade100,
-                                        child: const Icon(Icons.eco, color: Colors.amber),
+                                        child: const Icon(
+                                          Icons.eco,
+                                          color: Colors.amber,
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           const Text(
                                             'Mustard (Yo...',
-                                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1E293B)),
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 13,
+                                              color: Color(0xFF1E293B),
+                                            ),
                                           ),
                                           const SizedBox(height: 2),
                                           Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 2,
+                                            ),
                                             decoration: BoxDecoration(
                                               color: const Color(0xFFFEF3C7),
-                                              borderRadius: BorderRadius.circular(6),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
                                             ),
                                             child: const Text(
                                               'Needs Watere...',
-                                              style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                                              style: TextStyle(
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(0xFFB45309),
+                                              ),
                                             ),
                                           ),
                                         ],
@@ -738,9 +876,17 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                                 ),
                                 const SizedBox(height: 12),
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: const [
-                                    Text('Stage\nFlowering', style: TextStyle(fontSize: 10, color: Color(0xFF64748B), height: 1.2)),
+                                    Text(
+                                      'Stage\nFlowering',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: Color(0xFF64748B),
+                                        height: 1.2,
+                                      ),
+                                    ),
                                     Text('', style: TextStyle(fontSize: 10)),
                                   ],
                                 ),
@@ -839,7 +985,11 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                               color: Colors.amber,
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Icon(Icons.lightbulb, color: Colors.white, size: 20),
+                            child: const Icon(
+                              Icons.lightbulb,
+                              color: Colors.white,
+                              size: 20,
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -847,7 +997,8 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: const [
                                     Text(
                                       'AGRI ADVISORY TIP',
@@ -900,7 +1051,9 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
         if (targetStatus == KYCVerificationStatus.verified) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('KYC filled successfully. Your account is now verified!'),
+              content: Text(
+                'KYC filled successfully. Your account is now verified!',
+              ),
               backgroundColor: Color(0xFF10B981),
               duration: Duration(seconds: 4),
             ),
@@ -942,7 +1095,9 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isRestricted ? Colors.orange.withValues(alpha: 0.5) : const Color(0xFFE2E8F0),
+            color: isRestricted
+                ? Colors.orange.withValues(alpha: 0.5)
+                : const Color(0xFFE2E8F0),
             width: isRestricted ? 1.5 : 1,
           ),
         ),
@@ -979,7 +1134,9 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
               subtitle,
               style: TextStyle(
                 fontSize: 10,
-                color: isRestricted ? Colors.orange.shade800 : const Color(0xFF64748B),
+                color: isRestricted
+                    ? Colors.orange.shade800
+                    : const Color(0xFF64748B),
                 fontWeight: isRestricted ? FontWeight.bold : FontWeight.normal,
               ),
               maxLines: 1,
@@ -1051,7 +1208,9 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: isPositive ? const Color(0xFFE8F5E9) : const Color(0xFFFEE2E2),
+                  color: isPositive
+                      ? const Color(0xFFE8F5E9)
+                      : const Color(0xFFFEE2E2),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -1059,7 +1218,9 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
-                    color: isPositive ? const Color(0xFF2E7D32) : const Color(0xFFDC2626),
+                    color: isPositive
+                        ? const Color(0xFF2E7D32)
+                        : const Color(0xFFDC2626),
                   ),
                 ),
               ),

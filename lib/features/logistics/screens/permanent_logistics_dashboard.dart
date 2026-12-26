@@ -73,7 +73,8 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
     if (_prompted) return;
     _prompted = true;
     final session = LogisticsSession.instance;
-    if (session.isLoggedIn && session.kycStatus == KYCVerificationStatus.unverified) {
+    if (session.isLoggedIn &&
+        session.kycStatus == KYCVerificationStatus.unverified) {
       _showKycPromptDialog();
     }
   }
@@ -116,7 +117,9 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
     if (targetStatus == KYCVerificationStatus.verified) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Logistics KYC verified successfully! All features unlocked.'),
+          content: Text(
+            'Logistics KYC verified successfully! All features unlocked.',
+          ),
           backgroundColor: Color(0xFF10B981),
         ),
       );
@@ -225,9 +228,10 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
             Text(
               title,
               style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: Color(0xFF1E293B)),
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+                color: Color(0xFF1E293B),
+              ),
             ),
             const SizedBox(height: 2),
             Text(
@@ -237,8 +241,7 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
                 color: isRestricted
                     ? Colors.orange.shade800
                     : const Color(0xFF64748B),
-                fontWeight:
-                    isRestricted ? FontWeight.bold : FontWeight.normal,
+                fontWeight: isRestricted ? FontWeight.bold : FontWeight.normal,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -423,92 +426,101 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
                     const SizedBox(height: 20),
                     const _ActiveMissionCard(),
                     const SizedBox(height: 20),
-                  _SectionHeader(
-                    title: 'Available Freight Bids',
-                    subtitle: 'Onboard & Ready Freight Queue',
-                    trailing: GestureDetector(
-                      onTap: () {
+                    _SectionHeader(
+                      title: 'Available Freight Bids',
+                      subtitle: 'Onboard & Ready Freight Queue',
+                      trailing: GestureDetector(
+                        onTap: () {
+                          if (!isVerified) {
+                            _showRestrictedActionDialog();
+                          }
+                        },
+                        child: const Text(
+                          'See All (8) →',
+                          style: TextStyle(
+                            color: _C.green,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    _BidCard(
+                      title: '3.5 MT Sona Mansuli Paddy',
+                      meta: 'Dry Cereal Grains • Loading Today: 3:00 PM',
+                      from: 'Parsa (Birgunj)',
+                      to: 'Narayanghat',
+                      distance: 'Distance: 98 km • Highway',
+                      price: 'NPR 9,200',
+                      priceLabel: 'Guaranteed Pay',
+                      primaryLabel: 'Accept Bid',
+                      secondaryLabel: 'Counter Rate',
+                      onAccept: () {
                         if (!isVerified) {
                           _showRestrictedActionDialog();
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Bid accepted successfully!'),
+                            ),
+                          );
                         }
                       },
-                      child: const Text('See All (8) →',
-                          style: TextStyle(
-                              color: _C.green,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700)),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  _BidCard(
-                    title: '3.5 MT Sona Mansuli Paddy',
-                    meta: 'Dry Cereal Grains • Loading Today: 3:00 PM',
-                    from: 'Parsa (Birgunj)',
-                    to: 'Narayanghat',
-                    distance: 'Distance: 98 km • Highway',
-                    price: 'NPR 9,200',
-                    priceLabel: 'Guaranteed Pay',
-                    primaryLabel: 'Accept Bid',
-                    secondaryLabel: 'Counter Rate',
-                    onAccept: () {
-                      if (!isVerified) {
-                        _showRestrictedActionDialog();
-                      } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Bid accepted successfully!')),
-                        );
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  _BidCard(
-                    title: '5 MT Seed Potatoes (Highland)',
-                    tag: 'Urgent Local',
-                    from: 'Palung, Makwanpur',
-                    to: 'Balaju',
-                    distance: 'Distance: 24 km • Ghat Road',
-                    price: 'NPR 14,500',
-                    priceLabel: 'Base Offer',
-                    primaryLabel: 'Place Bid (Book)',
-                    showCallIcon: true,
-                    onAccept: () {
-                      if (!isVerified) {
-                        _showRestrictedActionDialog();
-                      } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Bid booked successfully!')),
-                        );
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  const _MilkBidCard(),
-                  const SizedBox(height: 20),
-                  const _SectionHeader(
-                    title: 'Recent Settlements',
-                    trailing: Text('Direct Bank Auto-Transfer',
-                        style: TextStyle(color: _C.muted, fontSize: 11)),
-                  ),
-                  const SizedBox(height: 10),
-                  const _SettlementTile(
-                    title: 'Trip #TRIP-8831: Gorkha Agri Hub',
-                    subtitle: 'Yesterday • Credited to NIC Asia A/C',
-                    amount: '+NPR 18,200',
-                  ),
-                  const SizedBox(height: 8),
-                  const _SettlementTile(
-                    title: 'Trip #TRIP-8790: Dumsull Hotel Supply',
-                    subtitle: '14 Oct 2023 • Cleared Receivable',
-                    amount: '+NPR 6,400',
-                  ),
-                    ],
-                  ),
+                    const SizedBox(height: 10),
+                    _BidCard(
+                      title: '5 MT Seed Potatoes (Highland)',
+                      tag: 'Urgent Local',
+                      from: 'Palung, Makwanpur',
+                      to: 'Balaju',
+                      distance: 'Distance: 24 km • Ghat Road',
+                      price: 'NPR 14,500',
+                      priceLabel: 'Base Offer',
+                      primaryLabel: 'Place Bid (Book)',
+                      showCallIcon: true,
+                      onAccept: () {
+                        if (!isVerified) {
+                          _showRestrictedActionDialog();
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Bid booked successfully!'),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    const _MilkBidCard(),
+                    const SizedBox(height: 20),
+                    const _SectionHeader(
+                      title: 'Recent Settlements',
+                      trailing: Text(
+                        'Direct Bank Auto-Transfer',
+                        style: TextStyle(color: _C.muted, fontSize: 11),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const _SettlementTile(
+                      title: 'Trip #TRIP-8831: Gorkha Agri Hub',
+                      subtitle: 'Yesterday • Credited to NIC Asia A/C',
+                      amount: '+NPR 18,200',
+                    ),
+                    const SizedBox(height: 8),
+                    const _SettlementTile(
+                      title: 'Trip #TRIP-8790: Dumsull Hotel Supply',
+                      subtitle: '14 Oct 2023 • Cleared Receivable',
+                      amount: '+NPR 6,400',
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-      );
+      ),
+    );
   }
 }
 
@@ -523,7 +535,9 @@ class _TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final avatarPath = ProfileAvatarStore.instance.avatarPath;
     final hasAvatar =
-        avatarPath != null && avatarPath.isNotEmpty && File(avatarPath).existsSync();
+        avatarPath != null &&
+        avatarPath.isNotEmpty &&
+        File(avatarPath).existsSync();
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -567,8 +581,10 @@ class _TopBar extends StatelessWidget {
               children: [
                 IconButton(
                   onPressed: () {},
-                  icon: const Icon(Icons.notifications_outlined,
-                      color: _C.text),
+                  icon: const Icon(
+                    Icons.notifications_outlined,
+                    color: _C.text,
+                  ),
                 ),
                 Positioned(
                   right: 12,
@@ -590,12 +606,16 @@ class _TopBar extends StatelessWidget {
                 CircleAvatar(
                   radius: 20,
                   backgroundColor: Colors.grey.shade300,
-                  backgroundImage:
-                      hasAvatar ? FileImage(File(avatarPath)) : null,
+                  backgroundImage: hasAvatar
+                      ? FileImage(File(avatarPath))
+                      : null,
                   child: hasAvatar
                       ? null
-                      : const Icon(Icons.local_shipping,
-                          color: _C.green, size: 22),
+                      : const Icon(
+                          Icons.local_shipping,
+                          color: _C.green,
+                          size: 22,
+                        ),
                 ),
                 if (isVerified)
                   Positioned(
@@ -607,8 +627,11 @@ class _TopBar extends StatelessWidget {
                         color: Color(0xFF10B981),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.check,
-                          size: 12, color: Colors.white),
+                      child: const Icon(
+                        Icons.check,
+                        size: 12,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
               ],
@@ -636,18 +659,23 @@ class _Greeting extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Namaste, $name',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: _C.text)),
+              Text(
+                'Namaste, $name',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: _C.text,
+                ),
+              ),
               const SizedBox(height: 2),
-              const Text('NVC Active',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: _C.muted)),
+              const Text(
+                'NVC Active',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11, color: _C.muted),
+              ),
             ],
           ),
         ),
@@ -680,8 +708,11 @@ class _WeatherCard extends StatelessWidget {
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
             ),
-            child:
-                const Icon(Icons.wb_sunny_rounded, color: Colors.amber, size: 32),
+            child: const Icon(
+              Icons.wb_sunny_rounded,
+              color: Colors.amber,
+              size: 32,
+            ),
           ),
           const SizedBox(width: 14),
           const Expanded(
@@ -730,9 +761,13 @@ class _WeatherCard extends StatelessWidget {
                   children: [
                     Icon(Icons.water_drop, size: 12, color: Colors.blue),
                     SizedBox(width: 4),
-                    Text('HUM 62%',
-                        style: TextStyle(
-                            fontSize: 10, fontWeight: FontWeight.bold)),
+                    Text(
+                      'HUM 62%',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -747,9 +782,13 @@ class _WeatherCard extends StatelessWidget {
                   children: [
                     Icon(Icons.umbrella, size: 12, color: Colors.blueAccent),
                     SizedBox(width: 4),
-                    Text('RAIN 10%',
-                        style: TextStyle(
-                            fontSize: 10, fontWeight: FontWeight.bold)),
+                    Text(
+                      'RAIN 10%',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -766,14 +805,20 @@ class _ProfileCard extends StatelessWidget {
   final ValueChanged<bool> onToggle;
   final String name;
   final bool isVerified;
-  const _ProfileCard(
-      {required this.online, required this.onToggle, required this.name, required this.isVerified});
+  const _ProfileCard({
+    required this.online,
+    required this.onToggle,
+    required this.name,
+    required this.isVerified,
+  });
 
   @override
   Widget build(BuildContext context) {
     final avatarPath = ProfileAvatarStore.instance.avatarPath;
     final hasAvatar =
-        avatarPath != null && avatarPath.isNotEmpty && File(avatarPath).existsSync();
+        avatarPath != null &&
+        avatarPath.isNotEmpty &&
+        File(avatarPath).existsSync();
     return _Card(
       child: Column(
         children: [
@@ -794,13 +839,16 @@ class _ProfileCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text(name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800,
-                                color: _C.text)),
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: _C.text,
+                          ),
+                        ),
                         if (isVerified) ...[
                           const SizedBox(width: 6),
                           Container(
@@ -809,7 +857,11 @@ class _ProfileCard extends StatelessWidget {
                               color: Color(0xFF10B981),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.check, size: 10, color: Colors.white),
+                            child: const Icon(
+                              Icons.check,
+                              size: 10,
+                              color: Colors.white,
+                            ),
                           ),
                         ],
                       ],
@@ -819,16 +871,21 @@ class _ProfileCard extends StatelessWidget {
                       children: [
                         Icon(Icons.star, size: 14, color: _C.orange),
                         const SizedBox(width: 2),
-                        const Text('4.8',
-                            style: TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.w700)),
+                        const Text(
+                          '4.8',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                         const SizedBox(width: 8),
                         const Flexible(
-                          child: Text('256 Trips Done',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 12, color: _C.muted)),
+                          child: Text(
+                            '256 Trips Done',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, color: _C.muted),
+                          ),
                         ),
                       ],
                     ),
@@ -852,15 +909,21 @@ class _ProfileCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Tata 709 LPT • 4-Ton Carrier',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.w700)),
-                      Text('Dry Reel • Tarpaulin Wired',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11, color: _C.muted)),
+                      Text(
+                        'Tata 709 LPT • 4-Ton Carrier',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        'Dry Reel • Tarpaulin Wired',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11, color: _C.muted),
+                      ),
                     ],
                   ),
                 ),
@@ -881,14 +944,17 @@ class _ProfileCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   isVerified
-                      ? (online ? 'TRANSPORTER AVAILABLE for loads' : 'TRANSPORTER OFFLINE')
+                      ? (online
+                            ? 'TRANSPORTER AVAILABLE for loads'
+                            : 'TRANSPORTER OFFLINE')
                       : 'TRANSPORTER AVAILABILITY LOCKED (KYC Required)',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: isVerified ? _C.text : Colors.orange.shade800),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: isVerified ? _C.text : Colors.orange.shade800,
+                  ),
                 ),
               ),
               Switch(
@@ -954,11 +1020,12 @@ class _StatCard extends StatelessWidget {
   final String value;
   final String sub;
   final Color subColor;
-  const _StatCard(
-      {required this.label,
-      required this.value,
-      required this.sub,
-      required this.subColor});
+  const _StatCard({
+    required this.label,
+    required this.value,
+    required this.sub,
+    required this.subColor,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -968,26 +1035,37 @@ class _StatCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(label,
-              style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: _C.muted,
-                  letterSpacing: 0.5)),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: _C.muted,
+              letterSpacing: 0.5,
+            ),
+          ),
           const SizedBox(height: 4),
-          Text(value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                  color: _C.text)),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w900,
+              color: _C.text,
+            ),
+          ),
           const SizedBox(height: 2),
-          Text(sub,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 10.5, fontWeight: FontWeight.w700, color: subColor)),
+          Text(
+            sub,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: subColor,
+            ),
+          ),
         ],
       ),
     );
@@ -1015,12 +1093,15 @@ class _ActiveMissionCard extends StatelessWidget {
                 children: const [
                   Icon(Icons.navigation, color: Colors.white, size: 16),
                   SizedBox(width: 6),
-                  Text('ACTIVE MISSION • LIVE ROUTE',
-                      style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.5)),
+                  Text(
+                    'ACTIVE MISSION • LIVE ROUTE',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
                 ],
               ),
               Container(
@@ -1029,27 +1110,35 @@ class _ActiveMissionCard extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text('TRIP #TRIP-8831',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800)),
+                child: const Text(
+                  'TRIP #TRIP-8831',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          const Text('Gorkha Agro Hub → Kalimati Wholesale Hub',
-              style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800)),
+          const Text(
+            'Gorkha Agro Hub → Kalimati Wholesale Hub',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
           const SizedBox(height: 8),
           Row(
             children: const [
               Icon(Icons.location_on, color: Colors.amber, size: 14),
               SizedBox(width: 4),
-              Text('Current: Malekhu Highway Checkpost',
-                  style: TextStyle(color: Colors.white70, fontSize: 12)),
+              Text(
+                'Current: Malekhu Highway Checkpost',
+                style: TextStyle(color: Colors.white70, fontSize: 12),
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -1066,10 +1155,18 @@ class _ActiveMissionCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: const [
-              Text('ETA: 1 hr 45 min',
-                  style: TextStyle(color: Colors.white70, fontSize: 11)),
-              Text('65% Completed',
-                  style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+              Text(
+                'ETA: 1 hr 45 min',
+                style: TextStyle(color: Colors.white70, fontSize: 11),
+              ),
+              Text(
+                '65% Completed',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ],
           ),
         ],
@@ -1117,36 +1214,46 @@ class _BidCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Text(title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: _C.text)),
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: _C.text,
+                  ),
+                ),
               ),
               if (tag != null)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: _C.red.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Text(tag!,
-                      style: const TextStyle(
-                          color: _C.red,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800)),
+                  child: Text(
+                    tag!,
+                    style: const TextStyle(
+                      color: _C.red,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
             ],
           ),
           if (meta != null) ...[
             const SizedBox(height: 2),
-            Text(meta!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11, color: _C.muted)),
+            Text(
+              meta!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, color: _C.muted),
+            ),
           ],
           const SizedBox(height: 10),
           Row(
@@ -1154,36 +1261,49 @@ class _BidCard extends StatelessWidget {
               const Icon(Icons.trip_origin, size: 12, color: _C.green),
               const SizedBox(width: 6),
               Expanded(
-                  child: Text(from,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w700))),
+                child: Text(
+                  from,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
             ],
           ),
           const Padding(
             padding: EdgeInsets.only(left: 5),
             child: SizedBox(
-                height: 10,
-                child: VerticalDivider(color: _C.border, thickness: 2)),
+              height: 10,
+              child: VerticalDivider(color: _C.border, thickness: 2),
+            ),
           ),
           Row(
             children: [
               const Icon(Icons.place, size: 12, color: _C.red),
               const SizedBox(width: 6),
               Expanded(
-                  child: Text(to,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w700))),
+                child: Text(
+                  to,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 8),
-          Text(distance,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11, color: _C.muted)),
+          Text(
+            distance,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11, color: _C.muted),
+          ),
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1191,14 +1311,18 @@ class _BidCard extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(priceLabel,
-                      style:
-                          const TextStyle(fontSize: 10, color: _C.muted)),
-                  Text(price,
-                      style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w900,
-                          color: _C.green)),
+                  Text(
+                    priceLabel,
+                    style: const TextStyle(fontSize: 10, color: _C.muted),
+                  ),
+                  Text(
+                    price,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      color: _C.green,
+                    ),
+                  ),
                 ],
               ),
               Row(
@@ -1210,13 +1334,20 @@ class _BidCard extends StatelessWidget {
                         foregroundColor: _C.text,
                         side: const BorderSide(color: _C.border),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10)),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 8),
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
                       ),
-                      child: Text(secondaryLabel!,
-                          style: const TextStyle(
-                              fontSize: 12, fontWeight: FontWeight.w700)),
+                      child: Text(
+                        secondaryLabel!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 6),
                   ],
@@ -1227,13 +1358,20 @@ class _BidCard extends StatelessWidget {
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10)),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                     ),
-                    child: Text(primaryLabel,
-                        style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w800)),
+                    child: Text(
+                      primaryLabel,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                   if (showCallIcon) ...[
                     const SizedBox(width: 6),
@@ -1243,8 +1381,7 @@ class _BidCard extends StatelessWidget {
                         color: _C.greenLight,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child:
-                          const Icon(Icons.phone, size: 16, color: _C.green),
+                      child: const Icon(Icons.phone, size: 16, color: _C.green),
                     ),
                   ],
                 ],
@@ -1269,38 +1406,48 @@ class _MilkBidCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: const [
-              Text('2,500 L Chilled Bulk Milk (Insulated Tanker)',
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: _C.text)),
+              Text(
+                '2,500 L Chilled Bulk Milk (Insulated Tanker)',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: _C.text,
+                ),
+              ),
               _Pill(text: 'Cold Chain', color: _C.blue),
             ],
           ),
           const SizedBox(height: 2),
-          const Text('Daily Route • Chitwan Dairy Complex → Kathmandu Valley',
-              style: TextStyle(fontSize: 11, color: _C.muted)),
+          const Text(
+            'Daily Route • Chitwan Dairy Complex → Kathmandu Valley',
+            style: TextStyle(fontSize: 11, color: _C.muted),
+          ),
           const SizedBox(height: 10),
           Row(
             children: const [
               Icon(Icons.trip_origin, size: 12, color: _C.green),
               SizedBox(width: 6),
-              Text('Bharatpur, Chitwan',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              Text(
+                'Bharatpur, Chitwan',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              ),
             ],
           ),
           const Padding(
             padding: EdgeInsets.only(left: 5),
             child: SizedBox(
-                height: 10,
-                child: VerticalDivider(color: _C.border, thickness: 2)),
+              height: 10,
+              child: VerticalDivider(color: _C.border, thickness: 2),
+            ),
           ),
           Row(
             children: const [
               Icon(Icons.place, size: 12, color: _C.red),
               SizedBox(width: 6),
-              Text('Lalitpur Milk Scheme',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              Text(
+                'Lalitpur Milk Scheme',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -1310,13 +1457,18 @@ class _MilkBidCard extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: const [
-                  Text('Per Litre Rate',
-                      style: TextStyle(fontSize: 10, color: _C.muted)),
-                  Text('NPR 4.5 / L',
-                      style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w900,
-                          color: _C.green)),
+                  Text(
+                    'Per Litre Rate',
+                    style: TextStyle(fontSize: 10, color: _C.muted),
+                  ),
+                  Text(
+                    'NPR 4.5 / L',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      color: _C.green,
+                    ),
+                  ),
                 ],
               ),
               ElevatedButton(
@@ -1326,13 +1478,17 @@ class _MilkBidCard extends StatelessWidget {
                   foregroundColor: _C.green,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
                 ),
-                child: const Text('Contract Bid',
-                    style: TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w800)),
+                child: const Text(
+                  'Contract Bid',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                ),
               ),
             ],
           ),
@@ -1346,8 +1502,11 @@ class _SettlementTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final String amount;
-  const _SettlementTile(
-      {required this.title, required this.subtitle, required this.amount});
+  const _SettlementTile({
+    required this.title,
+    required this.subtitle,
+    required this.amount,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1360,24 +1519,32 @@ class _SettlementTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: _C.text)),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: _C.text,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(subtitle,
-                    style: const TextStyle(fontSize: 11, color: _C.muted)),
+                Text(
+                  subtitle,
+                  style: const TextStyle(fontSize: 11, color: _C.muted),
+                ),
               ],
             ),
           ),
-          Text(amount,
-              style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w900,
-                  color: _C.green)),
+          Text(
+            amount,
+            style: const TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w900,
+              color: _C.green,
+            ),
+          ),
         ],
       ),
     );
@@ -1399,16 +1566,21 @@ class _SectionHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title.toUpperCase(),
-                  style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: _C.text,
-                      letterSpacing: 0.5)),
+              Text(
+                title.toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: _C.text,
+                  letterSpacing: 0.5,
+                ),
+              ),
               if (subtitle != null) ...[
                 const SizedBox(height: 2),
-                Text(subtitle!,
-                    style: const TextStyle(fontSize: 11, color: _C.muted)),
+                Text(
+                  subtitle!,
+                  style: const TextStyle(fontSize: 11, color: _C.muted),
+                ),
               ],
             ],
           ),
@@ -1459,9 +1631,14 @@ class _Pill extends StatelessWidget {
             Icon(icon, size: 8, color: color),
             const SizedBox(width: 4),
           ],
-          Text(text,
-              style: TextStyle(
-                  color: color, fontSize: 10, fontWeight: FontWeight.w800)),
+          Text(
+            text,
+            style: TextStyle(
+              color: color,
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
         ],
       ),
     );

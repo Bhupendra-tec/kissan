@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../shared/theme/kyc_theme.dart';
 import '../../shared/widgets/kyc_button.dart';
 import '../../shared/widgets/kyc_text_field.dart';
@@ -69,7 +70,9 @@ class _FarmerKYCScreenState extends State<FarmerKYCScreen> {
   void _handleSubmit() {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Farmer KYC submitted successfully. Verification under review!'),
+        content: Text(
+          'Farmer KYC submitted successfully. Verification under review!',
+        ),
         backgroundColor: Color(0xFFD97706),
         duration: Duration(seconds: 3),
       ),
@@ -86,10 +89,17 @@ class _FarmerKYCScreenState extends State<FarmerKYCScreen> {
           children: [
             // Top Green Header Banner
             Container(
-              padding: const EdgeInsets.only(left: 12, right: 16, top: 12, bottom: 20),
+              padding: const EdgeInsets.only(
+                left: 12,
+                right: 16,
+                top: 12,
+                bottom: 20,
+              ),
               decoration: const BoxDecoration(
                 color: KYCDashboardTheme.primaryBlue,
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(24),
+                ),
               ),
               child: Row(
                 children: [
@@ -113,10 +123,7 @@ class _FarmerKYCScreenState extends State<FarmerKYCScreen> {
                         SizedBox(height: 2),
                         Text(
                           'Verify your farm identity & Krishi credentials',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.white70,
-                          ),
+                          style: TextStyle(fontSize: 12, color: Colors.white70),
                         ),
                       ],
                     ),

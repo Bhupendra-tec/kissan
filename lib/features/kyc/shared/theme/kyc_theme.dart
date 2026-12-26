@@ -28,8 +28,4 @@ class KYCDashboardTheme {
 }
 
 /// Enum representing the 3 distinct states of KYC verification
-enum KYCVerificationStatus {
-  unverified,
-  submitted,
-  verified,
-}
+enum KYCVerificationStatus { unverified, submitted, verified }

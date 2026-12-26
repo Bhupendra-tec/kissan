@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../presentation/providers/auth_provider.dart';
 import 'login_screen.dart';
 import 'role_selection_screen.dart';
@@ -13,7 +14,11 @@ class AuthWrapper extends StatelessWidget {
     return Consumer<AuthProvider>(
       builder: (context, auth, child) {
         if (auth.isLoading) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator(color: Color(0xFF15963F))));
+          return const Scaffold(
+            body: Center(
+              child: CircularProgressIndicator(color: Color(0xFF15963F)),
+            ),
+          );
         }
 
         final firebaseUser = auth.firebaseUser;

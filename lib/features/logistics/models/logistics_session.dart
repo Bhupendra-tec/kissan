@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../../kyc/shared/theme/kyc_theme.dart';
 
 /// In-memory (no-backend) state for the logistics user.
@@ -93,7 +94,8 @@ class LogisticsSession extends ChangeNotifier {
 
   bool get isLoggedIn => _user != null;
   bool get isKycFilled => _user?.kycFilled ?? false;
-  KYCVerificationStatus get kycStatus => _user?.kycStatus ?? KYCVerificationStatus.unverified;
+  KYCVerificationStatus get kycStatus =>
+      _user?.kycStatus ?? KYCVerificationStatus.unverified;
 
   /// Start (or restart) a session for a freshly signed-up/logged-in user.
   void start(LogisticsUser user) {
@@ -103,13 +105,19 @@ class LogisticsSession extends ChangeNotifier {
 
   /// Save the KYC form result and mark the user as submitted for verification.
   void submitKyc(LogisticsUser user) {
-    _user = user.copyWith(kycFilled: false, kycStatus: KYCVerificationStatus.submitted);
+    _user = user.copyWith(
+      kycFilled: false,
+      kycStatus: KYCVerificationStatus.submitted,
+    );
     notifyListeners();
   }
 
   /// Mark KYC as fully verified.
   void completeKyc(LogisticsUser user) {
-    _user = user.copyWith(kycFilled: true, kycStatus: KYCVerificationStatus.verified);
+    _user = user.copyWith(
+      kycFilled: true,
+      kycStatus: KYCVerificationStatus.verified,
+    );
     notifyListeners();
   }
 
@@ -123,7 +131,8 @@ class LogisticsSession extends ChangeNotifier {
   /// (`start()` is not called anywhere in the current app flow), so the
   /// new status is not lost and other screens can read it via [kycStatus].
   void setKycStatus(KYCVerificationStatus status) {
-    final current = _user ??
+    final current =
+        _user ??
         const LogisticsUser(
           name: 'Logistics Partner',
           role: 'Logistic Provider',

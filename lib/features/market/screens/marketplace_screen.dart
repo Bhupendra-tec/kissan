@@ -100,7 +100,6 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                     } catch (_) {}
                   }
                 }
-
                 // Merge dynamic farmer products with catalogue
                 final allCombinedItems = [
                   ...dynamicFarmerProducts,
@@ -311,10 +310,7 @@ class _MarketplaceTopBar extends StatelessWidget {
               style: const TextStyle(fontSize: 15, color: _kTextDark),
               decoration: InputDecoration(
                 hintText: 'Search fruits, vegetables & more',
-                hintStyle: const TextStyle(
-                  fontSize: 14,
-                  color: _kTextMuted,
-                ),
+                hintStyle: const TextStyle(fontSize: 14, color: _kTextMuted),
                 prefixIcon: const Icon(
                   Icons.search_rounded,
                   color: _kPrimaryGreen,
@@ -324,8 +320,11 @@ class _MarketplaceTopBar extends StatelessWidget {
                     ? const Icon(Icons.tune_rounded,
                         color: _kTextMuted, size: 20)
                     : IconButton(
-                        icon: const Icon(Icons.close_rounded,
-                            color: _kTextMuted, size: 20),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: _kTextMuted,
+                          size: 20,
+                        ),
                         onPressed: () {
                           searchCtrl.clear();
                           onQueryChanged('');
@@ -348,8 +347,11 @@ class _MarketplaceTopBar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 2),
               child: Row(
                 children: [
-                  const Icon(Icons.location_on_rounded,
-                      color: _kPrimaryGreen, size: 18),
+                  const Icon(
+                    Icons.location_on_rounded,
+                    color: _kPrimaryGreen,
+                    size: 18,
+                  ),
                   const SizedBox(width: 4),
                   const Text(
                     'Deliver to',
@@ -368,11 +370,17 @@ class _MarketplaceTopBar extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Icon(Icons.arrow_drop_down_rounded,
-                      color: _kTextMuted, size: 20),
+                  const Icon(
+                    Icons.arrow_drop_down_rounded,
+                    color: _kTextMuted,
+                    size: 20,
+                  ),
                   const Spacer(),
-                  const Icon(Icons.verified_rounded,
-                      color: _kPrimaryGreen, size: 15),
+                  const Icon(
+                    Icons.verified_rounded,
+                    color: _kPrimaryGreen,
+                    size: 15,
+                  ),
                   const SizedBox(width: 3),
                   const Text(
                     'Verified sellers',
@@ -447,11 +455,7 @@ class _IconBadge extends StatelessWidget {
             ),
           )
         else if (showDot)
-          const Positioned(
-            right: 4,
-            top: 4,
-            child: _RedDot(),
-          ),
+          const Positioned(right: 4, top: 4, child: _RedDot()),
       ],
     );
   }
@@ -507,8 +511,10 @@ class _CategoryBar extends StatelessWidget {
               borderRadius: BorderRadius.circular(22),
               onTap: () => onSelected(category),
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(
@@ -606,11 +612,7 @@ class _FeaturedCard extends StatelessWidget {
                 child: _ProduceImage(path: item.imagePath),
               ),
               if (item.organic)
-                const Positioned(
-                  left: 8,
-                  top: 8,
-                  child: _OrganicTag(),
-                ),
+                const Positioned(left: 8, top: 8, child: _OrganicTag()),
             ],
           ),
           Expanded(
@@ -634,10 +636,7 @@ class _FeaturedCard extends StatelessWidget {
                     '${item.priceLabel} / ${item.unit}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: _kTextMuted,
-                    ),
+                    style: const TextStyle(fontSize: 12, color: _kTextMuted),
                   ),
                   const Spacer(),
                   Row(
@@ -686,8 +685,11 @@ class _FarmerPromoBanner extends StatelessWidget {
               color: Colors.white.withAlpha(46),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.agriculture_rounded,
-                color: Colors.white, size: 30),
+            child: const Icon(
+              Icons.agriculture_rounded,
+              color: Colors.white,
+              size: 30,
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -718,13 +720,18 @@ class _FarmerPromoBanner extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                     onTap: () {},
                     child: const Padding(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.add_rounded,
-                              color: _kPrimaryGreen, size: 16),
+                          Icon(
+                            Icons.add_rounded,
+                            color: _kPrimaryGreen,
+                            size: 16,
+                          ),
                           SizedBox(width: 4),
                           Text(
                             'Sell Produce',
@@ -824,11 +831,7 @@ class _ProduceCard extends StatelessWidget {
                 child: _ProduceImage(path: item.imagePath),
               ),
               if (item.organic)
-                const Positioned(
-                  left: 8,
-                  top: 8,
-                  child: _OrganicTag(),
-                ),
+                const Positioned(left: 8, top: 8, child: _OrganicTag()),
             ],
           ),
 
@@ -880,8 +883,11 @@ class _ProduceCard extends StatelessWidget {
                   // Location
                   Row(
                     children: [
-                      const Icon(Icons.location_on_rounded,
-                          size: 12, color: _kTextMuted),
+                      const Icon(
+                        Icons.location_on_rounded,
+                        size: 12,
+                        color: _kTextMuted,
+                      ),
                       const SizedBox(width: 2),
                       Expanded(
                         child: Text(
@@ -901,8 +907,11 @@ class _ProduceCard extends StatelessWidget {
                   // Seller
                   Row(
                     children: [
-                      const Icon(Icons.person_rounded,
-                          size: 12, color: _kTextMuted),
+                      const Icon(
+                        Icons.person_rounded,
+                        size: 12,
+                        color: _kTextMuted,
+                      ),
                       const SizedBox(width: 2),
                       Expanded(
                         child: Text(
@@ -921,8 +930,10 @@ class _ProduceCard extends StatelessWidget {
 
                   // Available quantity
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: _kSoftGreen,
                       borderRadius: BorderRadius.circular(5),
@@ -1023,10 +1034,7 @@ class _SectionHeader extends StatelessWidget {
           if (trailing != null)
             Text(
               trailing!,
-              style: const TextStyle(
-                fontSize: 12,
-                color: _kTextMuted,
-              ),
+              style: const TextStyle(fontSize: 12, color: _kTextMuted),
             ),
         ],
       ),
@@ -1052,8 +1060,11 @@ class _AddButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.add_shopping_cart_rounded,
-                  color: Colors.white, size: 15),
+              Icon(
+                Icons.add_shopping_cart_rounded,
+                color: Colors.white,
+                size: 15,
+              ),
               SizedBox(width: 4),
               Text(
                 'Add',

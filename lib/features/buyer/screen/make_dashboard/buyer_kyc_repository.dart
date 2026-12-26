@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../kyc/services/kyc_repository.dart';
+import '../../../kyc/shared/theme/kyc_theme.dart';
 
 class BuyerKYCRepository extends ChangeNotifier {
   static final BuyerKYCRepository _instance = BuyerKYCRepository._internal();

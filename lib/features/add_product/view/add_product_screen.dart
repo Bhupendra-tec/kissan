@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/repositories/media_repository_impl.dart';
+
 import '../../kyc/shared/theme/kyc_theme.dart';
 import '../../kyc/shared/widgets/kyc_button.dart';
 import '../../kyc/shared/widgets/kyc_dropdown.dart';
@@ -24,8 +25,12 @@ class _AddProductScreenState extends State<AddProductScreen> {
   final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _priceCtrl = TextEditingController();
   final TextEditingController _qtyCtrl = TextEditingController();
-  final TextEditingController _locationCtrl = TextEditingController(text: 'Bhaktapur, Nepal');
-  final TextEditingController _sellerCtrl = TextEditingController(text: 'Thapa Krishi Farm');
+  final TextEditingController _locationCtrl = TextEditingController(
+    text: 'Bhaktapur, Nepal',
+  );
+  final TextEditingController _sellerCtrl = TextEditingController(
+    text: 'Thapa Krishi Farm',
+  );
   final TextEditingController _descCtrl = TextEditingController();
 
   @override
@@ -63,7 +68,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
         _priceCtrl.clear();
         _qtyCtrl.clear();
         _descCtrl.clear();
-        
+
         if (Navigator.canPop(context)) {
           Navigator.pop(context, true);
         }
@@ -109,7 +114,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: KYCDashboardTheme.borderLight),
+                          border: Border.all(
+                            color: KYCDashboardTheme.borderLight,
+                          ),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -233,7 +240,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
                             // Image Attachment Box
                             ProductImagePickerBox(
                               imagePath: viewModel.selectedImagePath,
-                              onImagePicked: (path) => viewModel.setImagePath(path),
+                              onImagePicked: (path) =>
+                                  viewModel.setImagePath(path),
                             ),
 
                             // Description

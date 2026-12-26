@@ -60,10 +60,17 @@ void main() {
         .updateStatus(KYCVerificationStatus.unverified);
     buyer_kyc.BuyerKYCRepository()
         .updateStatus(KYCVerificationStatus.unverified);
+    farmer_kyc.FarmerKYCRepository().updateStatus(
+      KYCVerificationStatus.unverified,
+    );
+    buyer_kyc.BuyerKYCRepository().updateStatus(
+      KYCVerificationStatus.unverified,
+    );
   });
 
-  testWidgets('vet: tapping Verified on dashboard unlocks posting',
-      (tester) async {
+  testWidgets('vet: tapping Verified on dashboard unlocks posting', (
+    tester,
+  ) async {
     _useTallSurface(tester);
     await tester.pumpWidget(
       const MaterialApp(home: ExpertDashboardPage(name: 'Dr Test')),
@@ -83,17 +90,15 @@ void main() {
     expect(ExpertKYCRepository().status, KYCVerificationStatus.verified);
   });
 
-  testWidgets('vet: verified KYC can create a post from the community tab',
-      (tester) async {
+  testWidgets('vet: verified KYC can create a post from the community tab', (
+    tester,
+  ) async {
     _useTallSurface(tester);
     ExpertKYCRepository().updateStatus(KYCVerificationStatus.verified);
 
     await tester.pumpWidget(
       const MaterialApp(
-        home: MainNavigationScreen(
-          userRole: UserRole.vet,
-          userName: 'Dr Test',
-        ),
+        home: MainNavigationScreen(userRole: UserRole.vet, userName: 'Dr Test'),
       ),
     );
     await tester.pump();
@@ -109,10 +114,7 @@ void main() {
 
     await tester.pumpWidget(
       const MaterialApp(
-        home: MainNavigationScreen(
-          userRole: UserRole.vet,
-          userName: 'Dr Test',
-        ),
+        home: MainNavigationScreen(userRole: UserRole.vet, userName: 'Dr Test'),
       ),
     );
     await _dismissKycPromptIfShown(tester);
@@ -124,30 +126,31 @@ void main() {
   });
 
   testWidgets(
-      'logistics: tapping Verified on dashboard persists to the session',
-      (tester) async {
-    _useTallSurface(tester);
-    await tester.pumpWidget(
-      const MaterialApp(home: TransporterDashboardPage()),
-    );
-    await tester.pump();
+    'logistics: tapping Verified on dashboard persists to the session',
+    (tester) async {
+      _useTallSurface(tester);
+      await tester.pumpWidget(
+        const MaterialApp(home: TransporterDashboardPage()),
+      );
+      await tester.pump();
 
-    await tester.tap(
-      find
-          .descendant(
-            of: find.byType(TransporterDashboardPage),
-            matching: find.text('Verified'),
-          )
-          .first,
-    );
-    await tester.pump();
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(TransporterDashboardPage),
+              matching: find.text('Verified'),
+            )
+            .first,
+      );
+      await tester.pump();
 
-    expect(
-      LogisticsSession.instance.kycStatus,
-      KYCVerificationStatus.verified,
-    );
-    expect(LogisticsSession.instance.isKycFilled, isTrue);
-  });
+      expect(
+        LogisticsSession.instance.kycStatus,
+        KYCVerificationStatus.verified,
+      );
+      expect(LogisticsSession.instance.isKycFilled, isTrue);
+    },
+  );
 
   testWidgets('logistics: verified KYC can create a post', (tester) async {
     _useTallSurface(tester);
@@ -165,9 +168,9 @@ void main() {
     expect(find.byType(CreatePostCard), findsOneWidget);
   });
 
-  testWidgets(
-      'wholesaler: tapping Verified on dashboard unlocks posting',
-      (tester) async {
+  testWidgets('wholesaler: tapping Verified on dashboard unlocks posting', (
+    tester,
+  ) async {
     _useTallSurface(tester);
     await tester.pumpWidget(
       const MaterialApp(home: TemporaryWholesalerDashboard()),
@@ -184,10 +187,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(
-      WholesalerKYCRepository().status,
-      KYCVerificationStatus.verified,
-    );
+    expect(WholesalerKYCRepository().status, KYCVerificationStatus.verified);
   });
 
   testWidgets('wholesaler: verified KYC can create a post', (tester) async {
@@ -211,11 +211,12 @@ void main() {
     _ignoreNetworkImageErrors();
     farmer_kyc.FarmerKYCRepository()
         .updateStatus(KYCVerificationStatus.verified);
+    farmer_kyc.FarmerKYCRepository().updateStatus(
+      KYCVerificationStatus.verified,
+    );
 
     await tester.pumpWidget(
-      const MaterialApp(
-        home: MainNavigationScreen(userRole: UserRole.farmer),
-      ),
+      const MaterialApp(home: MainNavigationScreen(userRole: UserRole.farmer)),
     );
     await tester.pump();
 
@@ -229,11 +230,12 @@ void main() {
     _ignoreNetworkImageErrors();
     buyer_kyc.BuyerKYCRepository()
         .updateStatus(KYCVerificationStatus.verified);
+    buyer_kyc.BuyerKYCRepository().updateStatus(
+      KYCVerificationStatus.verified,
+    );
 
     await tester.pumpWidget(
-      const MaterialApp(
-        home: MainNavigationScreen(userRole: UserRole.buyer),
-      ),
+      const MaterialApp(home: MainNavigationScreen(userRole: UserRole.buyer)),
     );
     await tester.pump();
 

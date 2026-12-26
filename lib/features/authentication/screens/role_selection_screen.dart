@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../presentation/providers/auth_provider.dart';
 import '../../home/screens/main_navigation_screen.dart';
 
@@ -44,11 +45,19 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
               isExpanded: true,
               decoration: InputDecoration(
                 hintText: 'Select Your Role',
-                contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 18,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: Color(0xFFD0D7E2), width: 1.4),
+                  borderSide: const BorderSide(
+                    color: Color(0xFFD0D7E2),
+                    width: 1.4,
+                  ),
                 ),
               ),
               items: UserRole.values.map((role) {
@@ -68,21 +77,30 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
               width: double.infinity,
               height: 50,
               child: ElevatedButton(
-                onPressed: auth.isLoading || selectedRole == null ? null : () async {
-                  final success = await auth.completeProfileWithRole(selectedRole!);
-                  if (!success && context.mounted && auth.errorMessage != null) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(auth.errorMessage!)),
-                    );
-                  }
-                },
+                onPressed: auth.isLoading || selectedRole == null
+                    ? null
+                    : () async {
+                        final success = await auth.completeProfileWithRole(
+                          selectedRole!,
+                        );
+                        if (!success &&
+                            context.mounted &&
+                            auth.errorMessage != null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(auth.errorMessage!)),
+                          );
+                        }
+                      },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF15963F),
                   foregroundColor: Colors.white,
                 ),
                 child: auth.isLoading
                     ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('Complete Setup', style: TextStyle(fontSize: 16)),
+                    : const Text(
+                        'Complete Setup',
+                        style: TextStyle(fontSize: 16),
+                      ),
               ),
             ),
           ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/kyc_theme.dart';
 
 /// Reusable KYC Status Pill Badge Widget
@@ -6,11 +7,7 @@ class KYCStatusBadge extends StatelessWidget {
   final KYCVerificationStatus status;
   final VoidCallback? onTap;
 
-  const KYCStatusBadge({
-    super.key,
-    required this.status,
-    this.onTap,
-  });
+  const KYCStatusBadge({super.key, required this.status, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -43,10 +40,7 @@ class KYCStatusBadge extends StatelessWidget {
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: Colors.white24,
-            width: 1,
-          ),
+          border: Border.all(color: Colors.white24, width: 1),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

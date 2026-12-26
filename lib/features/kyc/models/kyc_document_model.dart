@@ -14,28 +14,39 @@ class KycDocumentConfig {
 
 class KycDocumentData {
   final String documentKey;
-  final String filePath;
+  final String publicId;
+  final String assetId;
+  final String resourceType;
+  final String assetType;
+  final String format;
   final String fileName;
   final int fileSize;
   final String mimeType;
-  final String? storageUrl;
 
   KycDocumentData({
     required this.documentKey,
-    required this.filePath,
+    required this.publicId,
+    required this.assetId,
+    required this.resourceType,
+    required this.assetType,
+    required this.format,
     required this.fileName,
     required this.fileSize,
     required this.mimeType,
-    this.storageUrl,
   });
 
   Map<String, dynamic> toMap() {
     return {
       'documentKey': documentKey,
+      'publicId': publicId,
+      'assetId': assetId,
+      'resourceType': resourceType,
+      'assetType': assetType,
+      'format': format,
       'fileName': fileName,
       'fileSize': fileSize,
       'mimeType': mimeType,
-      'storageUrl': storageUrl,
+      'storageProvider': 'cloudinary',
       'uploadedAt': DateTime.now().toIso8601String(),
     };
   }

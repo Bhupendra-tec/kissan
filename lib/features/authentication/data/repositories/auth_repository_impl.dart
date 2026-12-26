@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+
 import '../../domain/repositories/auth_repository.dart';
 import '../models/app_user_model.dart';
 import '../../../home/screens/main_navigation_screen.dart';
@@ -15,9 +16,9 @@ class AuthRepositoryImpl implements AuthRepository {
     FirebaseAuth? firebaseAuth,
     FirebaseFirestore? firestore,
     GoogleSignIn? googleSignIn,
-  })  : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
-        _firestore = firestore ?? FirebaseFirestore.instance,
-        _googleSignIn = googleSignIn ?? GoogleSignIn();
+  }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
+       _firestore = firestore ?? FirebaseFirestore.instance,
+       _googleSignIn = googleSignIn ?? GoogleSignIn();
 
   @override
   Stream<User?> get authStateChanges => _firebaseAuth.authStateChanges();
@@ -68,7 +69,10 @@ class AuthRepositoryImpl implements AuthRepository {
           kycStatus: 'not_submitted',
         );
 
-        await _firestore.collection('users').doc(user.uid).set(userModel.toMap());
+        await _firestore
+            .collection('users')
+            .doc(user.uid)
+            .set(userModel.toMap());
       }
       return userCredential;
     } on FirebaseAuthException catch (e) {
@@ -79,7 +83,10 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<UserCredential> loginWithEmailAndPassword(String email, String password) async {
+  Future<UserCredential> loginWithEmailAndPassword(
+    String email,
+    String password,
+  ) async {
     try {
       final userCredential = await _firebaseAuth.signInWithEmailAndPassword(
         email: email,
@@ -102,7 +109,10 @@ class AuthRepositoryImpl implements AuthRepository {
             accountStatus: 'active',
             kycStatus: 'not_submitted',
           );
-          await _firestore.collection('users').doc(user.uid).set(userModel.toMap());
+          await _firestore
+              .collection('users')
+              .doc(user.uid)
+              .set(userModel.toMap());
         } else {
           // Update last login
           await _firestore.collection('users').doc(user.uid).update({
@@ -125,13 +135,16 @@ class AuthRepositoryImpl implements AuthRepository {
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
       if (googleUser == null) return null; // User canceled the sign-in
 
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
       final AuthCredential credential = GoogleAuthProvider.credential(
         accessToken: googleAuth.accessToken,
         idToken: googleAuth.idToken,
       );
 
-      final userCredential = await _firebaseAuth.signInWithCredential(credential);
+      final userCredential = await _firebaseAuth.signInWithCredential(
+        credential,
+      );
       final user = userCredential.user;
 
       if (user != null) {
@@ -151,7 +164,10 @@ class AuthRepositoryImpl implements AuthRepository {
             accountStatus: 'active',
             kycStatus: 'not_submitted',
           );
-          await _firestore.collection('users').doc(user.uid).set(userModel.toMap());
+          await _firestore
+              .collection('users')
+              .doc(user.uid)
+              .set(userModel.toMap());
         } else {
           // Returning User, just update last login
           await _firestore.collection('users').doc(user.uid).update({
@@ -164,7 +180,9 @@ class AuthRepositoryImpl implements AuthRepository {
     } on FirebaseAuthException catch (e) {
       throw AuthException(_handleFirebaseAuthError(e));
     } catch (e) {
-      throw AuthException('An unexpected error occurred during Google Sign-In.');
+      throw AuthException(
+        'An unexpected error occurred during Google Sign-In.',
+      );
     }
   }
 
@@ -191,13 +209,20 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<void> updatePassword(String currentPassword, String newPassword) async {
+  Future<void> updatePassword(
+    String currentPassword,
+    String newPassword,
+  ) async {
     try {
       final user = _firebaseAuth.currentUser;
-      if (user == null || user.email == null) throw AuthException('User not authenticated.');
+      if (user == null || user.email == null)
+        throw AuthException('User not authenticated.');
 
       // Re-authenticate
-      final cred = EmailAuthProvider.credential(email: user.email!, password: currentPassword);
+      final cred = EmailAuthProvider.credential(
+        email: user.email!,
+        password: currentPassword,
+      );
       await user.reauthenticateWithCredential(cred);
 
       // Update password
@@ -212,10 +237,7 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> logout() async {
     try {
-      await Future.wait([
-        _firebaseAuth.signOut(),
-        _googleSignIn.signOut(),
-      ]);
+      await Future.wait([_firebaseAuth.signOut(), _googleSignIn.signOut()]);
     } catch (e) {
       throw AuthException('Failed to logout.');
     }
@@ -224,7 +246,10 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> updateUserProfile(AppUserModel userModel) async {
     try {
-      await _firestore.collection('users').doc(userModel.uid).update(userModel.toMap());
+      await _firestore
+          .collection('users')
+          .doc(userModel.uid)
+          .update(userModel.toMap());
     } catch (e) {
       throw AuthException('Failed to update user profile.');
     }

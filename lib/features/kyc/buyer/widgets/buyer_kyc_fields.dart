@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../shared/theme/kyc_theme.dart';
 import '../../shared/widgets/kyc_dropdown.dart';
 import '../../shared/widgets/kyc_text_field.dart';
@@ -88,15 +89,35 @@ class BuyerPreferenceVerificationCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          _buildDetailRow(Icons.person_pin_outlined, 'Buyer Category', buyerType),
+          _buildDetailRow(
+            Icons.person_pin_outlined,
+            'Buyer Category',
+            buyerType,
+          ),
           const Divider(height: 18, color: KYCDashboardTheme.borderLight),
-          _buildDetailRow(Icons.badge_outlined, '$idDocumentType Number', idNumber),
+          _buildDetailRow(
+            Icons.badge_outlined,
+            '$idDocumentType Number',
+            idNumber,
+          ),
           const Divider(height: 18, color: KYCDashboardTheme.borderLight),
-          _buildDetailRow(Icons.shopping_basket_outlined, 'Preferred Products', preferredProducts),
+          _buildDetailRow(
+            Icons.shopping_basket_outlined,
+            'Preferred Products',
+            preferredProducts,
+          ),
           const Divider(height: 18, color: KYCDashboardTheme.borderLight),
-          _buildDetailRow(Icons.my_location_outlined, 'Buying Radius', buyingRadius),
+          _buildDetailRow(
+            Icons.my_location_outlined,
+            'Buying Radius',
+            buyingRadius,
+          ),
           const Divider(height: 18, color: KYCDashboardTheme.borderLight),
-          _buildDetailRow(Icons.payment_outlined, 'Default Payment Method', preferredPayment),
+          _buildDetailRow(
+            Icons.payment_outlined,
+            'Default Payment Method',
+            preferredPayment,
+          ),
         ],
       ),
     );
@@ -179,11 +200,7 @@ class BuyerKYCFormFields extends StatelessWidget {
           items: BuyerKYCConstants.buyerTypes.map((type) {
             return DropdownMenuItem<String>(
               value: type,
-              child: Text(
-                type,
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
-              ),
+              child: Text(type, overflow: TextOverflow.ellipsis, maxLines: 1),
             );
           }).toList(),
           onChanged: onBuyerTypeChanged,
@@ -195,11 +212,7 @@ class BuyerKYCFormFields extends StatelessWidget {
           items: BuyerKYCConstants.idDocumentTypes.map((type) {
             return DropdownMenuItem<String>(
               value: type,
-              child: Text(
-                type,
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
-              ),
+              child: Text(type, overflow: TextOverflow.ellipsis, maxLines: 1),
             );
           }).toList(),
           onChanged: onIdTypeChanged,
@@ -230,11 +243,7 @@ class BuyerKYCFormFields extends StatelessWidget {
           items: BuyerKYCConstants.buyingRadiusOptions.map((radius) {
             return DropdownMenuItem<String>(
               value: radius,
-              child: Text(
-                radius,
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
-              ),
+              child: Text(radius, overflow: TextOverflow.ellipsis, maxLines: 1),
             );
           }).toList(),
           onChanged: onRadiusChanged,
@@ -246,11 +255,7 @@ class BuyerKYCFormFields extends StatelessWidget {
           items: BuyerKYCConstants.paymentMethods.map((pm) {
             return DropdownMenuItem<String>(
               value: pm,
-              child: Text(
-                pm,
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
-              ),
+              child: Text(pm, overflow: TextOverflow.ellipsis, maxLines: 1),
             );
           }).toList(),
           onChanged: onPaymentChanged,

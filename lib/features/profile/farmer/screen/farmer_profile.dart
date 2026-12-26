@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../../authentication/presentation/providers/auth_provider.dart' as auth_prov;
+
+import '../../../authentication/presentation/providers/auth_provider.dart'
+    as auth_prov;
 import '../../../authentication/screens/change_password_screen.dart';
 import '../../../authentication/screens/auth_wrapper.dart';
 import '../../../../shared/models/user_profile_model.dart';
@@ -31,13 +33,22 @@ class _FarmerProfileView extends StatefulWidget {
 class _FarmerProfileViewState extends State<_FarmerProfileView> {
   /// Interactive ImagePicker callback handler
   void _onImagePicked(String newPath) async {
-    final viewModel = Provider.of<FarmerProfileViewModel>(context, listen: false);
+    final viewModel = Provider.of<FarmerProfileViewModel>(
+      context,
+      listen: false,
+    );
     final success = await viewModel.updateProfileImage(newPath);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(success ? 'Farmer profile picture updated!' : 'Failed to update profile picture'),
-          backgroundColor: success ? DarkProfileTheme.primaryGreen : Colors.redAccent,
+          content: Text(
+            success
+                ? 'Farmer profile picture updated!'
+                : 'Failed to update profile picture',
+          ),
+          backgroundColor: success
+              ? DarkProfileTheme.primaryGreen
+              : Colors.redAccent,
         ),
       );
     }
@@ -45,7 +56,10 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
 
   /// Interactive Edit Profile modal bottom sheet
   void _openEditProfileSheet() {
-    final viewModel = Provider.of<FarmerProfileViewModel>(context, listen: false);
+    final viewModel = Provider.of<FarmerProfileViewModel>(
+      context,
+      listen: false,
+    );
     final profile = viewModel.profile;
 
     final firstNameCtrl = TextEditingController(text: profile?.firstName ?? '');
@@ -55,13 +69,21 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
     final addressCtrl = TextEditingController(text: profile?.address ?? '');
     final provinceCtrl = TextEditingController(text: profile?.province ?? '');
     final districtCtrl = TextEditingController(text: profile?.district ?? '');
-    final municipalityCtrl = TextEditingController(text: profile?.municipality ?? '');
+    final municipalityCtrl = TextEditingController(
+      text: profile?.municipality ?? '',
+    );
     final wardCtrl = TextEditingController(text: profile?.wardNumber ?? '');
     final farmNameCtrl = TextEditingController(text: profile?.farmName ?? '');
-    final landAreaCtrl = TextEditingController(text: profile?.totalLandArea ?? '');
-    final experienceCtrl = TextEditingController(text: profile?.farmingExperience ?? '');
+    final landAreaCtrl = TextEditingController(
+      text: profile?.totalLandArea ?? '',
+    );
+    final experienceCtrl = TextEditingController(
+      text: profile?.farmingExperience ?? '',
+    );
     final cropsCtrl = TextEditingController(text: profile?.primaryCrops ?? '');
-    final soilStatusCtrl = TextEditingController(text: profile?.soilHealthCardStatus ?? '');
+    final soilStatusCtrl = TextEditingController(
+      text: profile?.soilHealthCardStatus ?? '',
+    );
 
     showModalBottomSheet(
       context: context,
@@ -95,26 +117,85 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: DarkProfileTheme.textMuted),
+                      icon: const Icon(
+                        Icons.close,
+                        color: DarkProfileTheme.textMuted,
+                      ),
                       onPressed: () => Navigator.pop(context),
                     ),
                   ],
                 ),
                 const SizedBox(height: 14),
-                _buildEditTextField('First Name', firstNameCtrl, Icons.person_outline),
-                _buildEditTextField('Last Name', lastNameCtrl, Icons.person_outline),
-                _buildEditTextField('Farm Name', farmNameCtrl, Icons.agriculture_outlined),
-                _buildEditTextField('Total Land Area', landAreaCtrl, Icons.square_foot_outlined),
-                _buildEditTextField('Farming Experience', experienceCtrl, Icons.history_edu_outlined),
-                _buildEditTextField('Primary Crops Grown', cropsCtrl, Icons.eco_outlined),
-                _buildEditTextField('Soil Health Card Status', soilStatusCtrl, Icons.card_membership_outlined),
-                _buildEditTextField('Email Address', emailCtrl, Icons.email_outlined),
-                _buildEditTextField('Phone Number', phoneCtrl, Icons.phone_outlined),
-                _buildEditTextField('Address', addressCtrl, Icons.location_on_outlined),
-                _buildEditTextField('Province', provinceCtrl, Icons.map_outlined),
-                _buildEditTextField('District', districtCtrl, Icons.business_outlined),
-                _buildEditTextField('Municipality', municipalityCtrl, Icons.account_balance_outlined),
-                _buildEditTextField('Ward Number', wardCtrl, Icons.home_outlined),
+                _buildEditTextField(
+                  'First Name',
+                  firstNameCtrl,
+                  Icons.person_outline,
+                ),
+                _buildEditTextField(
+                  'Last Name',
+                  lastNameCtrl,
+                  Icons.person_outline,
+                ),
+                _buildEditTextField(
+                  'Farm Name',
+                  farmNameCtrl,
+                  Icons.agriculture_outlined,
+                ),
+                _buildEditTextField(
+                  'Total Land Area',
+                  landAreaCtrl,
+                  Icons.square_foot_outlined,
+                ),
+                _buildEditTextField(
+                  'Farming Experience',
+                  experienceCtrl,
+                  Icons.history_edu_outlined,
+                ),
+                _buildEditTextField(
+                  'Primary Crops Grown',
+                  cropsCtrl,
+                  Icons.eco_outlined,
+                ),
+                _buildEditTextField(
+                  'Soil Health Card Status',
+                  soilStatusCtrl,
+                  Icons.card_membership_outlined,
+                ),
+                _buildEditTextField(
+                  'Email Address',
+                  emailCtrl,
+                  Icons.email_outlined,
+                ),
+                _buildEditTextField(
+                  'Phone Number',
+                  phoneCtrl,
+                  Icons.phone_outlined,
+                ),
+                _buildEditTextField(
+                  'Address',
+                  addressCtrl,
+                  Icons.location_on_outlined,
+                ),
+                _buildEditTextField(
+                  'Province',
+                  provinceCtrl,
+                  Icons.map_outlined,
+                ),
+                _buildEditTextField(
+                  'District',
+                  districtCtrl,
+                  Icons.business_outlined,
+                ),
+                _buildEditTextField(
+                  'Municipality',
+                  municipalityCtrl,
+                  Icons.account_balance_outlined,
+                ),
+                _buildEditTextField(
+                  'Ward Number',
+                  wardCtrl,
+                  Icons.home_outlined,
+                ),
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
@@ -144,8 +225,14 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
                         Navigator.pop(context);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(success ? 'Farmer profile updated successfully!' : 'Failed to update profile'),
-                            backgroundColor: success ? DarkProfileTheme.primaryGreen : Colors.redAccent,
+                            content: Text(
+                              success
+                                  ? 'Farmer profile updated successfully!'
+                                  : 'Failed to update profile',
+                            ),
+                            backgroundColor: success
+                                ? DarkProfileTheme.primaryGreen
+                                : Colors.redAccent,
                           ),
                         );
                       }
@@ -160,7 +247,10 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
                     ),
                     child: const Text(
                       'Save Changes',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
@@ -194,7 +284,10 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: DarkProfileTheme.primaryGreen),
           ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 12,
+          ),
         ),
       ),
     );
@@ -216,7 +309,8 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
       );
     }
 
-    final hasImage = profile?.profileImage != null && profile!.profileImage.isNotEmpty;
+    final hasImage =
+        profile?.profileImage != null && profile!.profileImage.isNotEmpty;
 
     final profileData = UserProfileData(
       id: profile?.uid ?? '',
@@ -232,7 +326,9 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
       district: profile?.district ?? '',
       municipality: profile?.municipality ?? '',
       wardNumber: profile?.wardNumber ?? '',
-      accountCreated: profile?.createdAt != null ? '${profile!.createdAt!.day}/${profile.createdAt!.month}/${profile.createdAt!.year}' : 'Recently',
+      accountCreated: profile?.createdAt != null
+          ? '${profile!.createdAt!.day}/${profile.createdAt!.month}/${profile.createdAt!.year}'
+          : 'Recently',
       avatarPath: hasImage ? profile.profileImage : null,
       avatarUrl: hasImage ? profile.profileImage : null,
       cropsCount: profile?.cropsCount.toInt() ?? 0,
@@ -258,7 +354,9 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: DarkProfileTheme.primaryGreen.withValues(alpha: 0.2),
+                          color: DarkProfileTheme.primaryGreen.withValues(
+                            alpha: 0.2,
+                          ),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -318,7 +416,10 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
                         onPressed: () {
                           Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (context) => const ChangePasswordScreen()),
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  const ChangePasswordScreen(),
+                            ),
                           );
                         },
                         icon: const Icon(
@@ -329,15 +430,20 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
                       ),
                       IconButton(
                         onPressed: () async {
-                           final auth = Provider.of<auth_prov.AuthProvider>(context, listen: false);
-                           await auth.logout();
-                           if (context.mounted) {
-                             Navigator.pushAndRemoveUntil(
-                               context,
-                               MaterialPageRoute(builder: (_) => const AuthWrapper()),
-                               (route) => false,
-                             );
-                           }
+                          final auth = Provider.of<auth_prov.AuthProvider>(
+                            context,
+                            listen: false,
+                          );
+                          await auth.logout();
+                          if (context.mounted) {
+                            Navigator.pushAndRemoveUntil(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const AuthWrapper(),
+                              ),
+                              (route) => false,
+                            );
+                          }
                         },
                         icon: const Icon(
                           Icons.logout,
@@ -376,7 +482,9 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
                 avatarUrl: profileData.avatarUrl,
                 name: profileData.fullName,
                 role: profileData.role,
-                location: profileData.address.isNotEmpty ? profileData.address : 'Address not set',
+                location: profileData.address.isNotEmpty
+                    ? profileData.address
+                    : 'Address not set',
                 isVerified: profileData.isVerified,
                 onEditPressed: _openEditProfileSheet,
                 onImagePicked: _onImagePicked,
@@ -472,7 +580,11 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
                       label: 'Address',
                       trailingWidget: Row(
                         children: [
-                          const Icon(Icons.location_on, size: 14, color: DarkProfileTheme.textMuted),
+                          const Icon(
+                            Icons.location_on,
+                            size: 14,
+                            color: DarkProfileTheme.textMuted,
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             profile?.address ?? '',
@@ -492,7 +604,11 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
                       label: 'Province',
                       trailingWidget: Row(
                         children: [
-                          const Icon(Icons.map, size: 14, color: DarkProfileTheme.textMuted),
+                          const Icon(
+                            Icons.map,
+                            size: 14,
+                            color: DarkProfileTheme.textMuted,
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             profile?.province ?? '',
@@ -512,7 +628,11 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
                       label: 'District',
                       trailingWidget: Row(
                         children: [
-                          const Icon(Icons.domain, size: 14, color: DarkProfileTheme.textMuted),
+                          const Icon(
+                            Icons.domain,
+                            size: 14,
+                            color: DarkProfileTheme.textMuted,
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             profile?.district ?? '',
@@ -532,7 +652,11 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
                       label: 'Municipality',
                       trailingWidget: Row(
                         children: [
-                          const Icon(Icons.account_balance, size: 14, color: DarkProfileTheme.textMuted),
+                          const Icon(
+                            Icons.account_balance,
+                            size: 14,
+                            color: DarkProfileTheme.textMuted,
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             profile?.municipality ?? '',
@@ -560,7 +684,11 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
                       label: 'Account Created',
                       trailingWidget: Row(
                         children: [
-                          const Icon(Icons.calendar_today, size: 14, color: DarkProfileTheme.textMuted),
+                          const Icon(
+                            Icons.calendar_today,
+                            size: 14,
+                            color: DarkProfileTheme.textMuted,
+                          ),
                           const SizedBox(width: 6),
                           Text(
                             profileData.accountCreated,
@@ -583,12 +711,20 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
 
               // 5. VERIFICATION STATUS BANNER
               DarkVerificationBanner(
-                title: (profile?.farmName.isNotEmpty ?? false) ? 'Your account is verified' : 'KYC Verification Pending',
-                subtitle: (profile?.farmName.isNotEmpty ?? false) ? 'You can now access all features of Kissan Aap' : 'Complete your KYC to unlock farm verification',
+                title: (profile?.farmName.isNotEmpty ?? false)
+                    ? 'Your account is verified'
+                    : 'KYC Verification Pending',
+                subtitle: (profile?.farmName.isNotEmpty ?? false)
+                    ? 'You can now access all features of Kissan Aap'
+                    : 'Complete your KYC to unlock farm verification',
                 onTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text((profile?.farmName.isNotEmpty ?? false) ? 'Account Verification is Complete' : 'Please complete KYC verification'),
+                      content: Text(
+                        (profile?.farmName.isNotEmpty ?? false)
+                            ? 'Account Verification is Complete'
+                            : 'Please complete KYC verification',
+                      ),
                       backgroundColor: DarkProfileTheme.primaryGreen,
                     ),
                   );

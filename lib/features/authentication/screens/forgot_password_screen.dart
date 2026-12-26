@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../presentation/providers/auth_provider.dart';
 import '../widgets/auth_widgets.dart';
 
@@ -35,10 +36,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           children: [
             const Text(
               'Reset Password',
-              style: TextStyle(
-                fontSize: 32,
-                color: Color(0xFF333333),
-              ),
+              style: TextStyle(fontSize: 32, color: Color(0xFF333333)),
             ),
             const SizedBox(height: 16),
             const Text(
@@ -57,27 +55,36 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               width: double.infinity,
               height: 60,
               child: ElevatedButton(
-                onPressed: auth.isLoading ? null : () async {
-                  final email = _emailCtrl.text.trim();
-                  if (email.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Please enter your email')),
-                    );
-                    return;
-                  }
+                onPressed: auth.isLoading
+                    ? null
+                    : () async {
+                        final email = _emailCtrl.text.trim();
+                        if (email.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Please enter your email'),
+                            ),
+                          );
+                          return;
+                        }
 
-                  final success = await auth.sendPasswordReset(email);
-                  if (success && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Password reset link sent to your email.')),
-                    );
-                    Navigator.pop(context);
-                  } else if (context.mounted && auth.errorMessage != null) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(auth.errorMessage!)),
-                    );
-                  }
-                },
+                        final success = await auth.sendPasswordReset(email);
+                        if (success && context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Password reset link sent to your email.',
+                              ),
+                            ),
+                          );
+                          Navigator.pop(context);
+                        } else if (context.mounted &&
+                            auth.errorMessage != null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(auth.errorMessage!)),
+                          );
+                        }
+                      },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF0798F5),
                   foregroundColor: Colors.white,

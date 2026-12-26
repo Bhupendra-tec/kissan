@@ -15,7 +15,10 @@ class _WholesaleTradingScreenState extends State<WholesaleTradingScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FA),
       appBar: AppBar(
-        title: const Text('Wholesale Trading & RFQ', style: TextStyle(color: Colors.white, fontSize: 18)),
+        title: const Text(
+          'Wholesale Trading & RFQ',
+          style: TextStyle(color: Colors.white, fontSize: 18),
+        ),
         backgroundColor: const Color(0xFF0F7D3A),
       ),
       body: Column(
@@ -83,12 +86,27 @@ class _WholesaleTradingScreenState extends State<WholesaleTradingScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Premium Red Tomatoes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    const Text(
+                      'Premium Red Tomatoes',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(12)),
-                      child: const Text('Grade A', style: TextStyle(color: Colors.green, fontSize: 12)),
-                    )
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.green.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Text(
+                        'Grade A',
+                        style: TextStyle(color: Colors.green, fontSize: 12),
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -97,9 +115,12 @@ class _WholesaleTradingScreenState extends State<WholesaleTradingScreen> {
                 const SizedBox(height: 12),
                 ElevatedButton(
                   onPressed: () {},
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F7D3A), foregroundColor: Colors.white),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0F7D3A),
+                    foregroundColor: Colors.white,
+                  ),
                   child: const Text('Initiate Purchase'),
-                )
+                ),
               ],
             ),
           ),
@@ -119,16 +140,27 @@ class _WholesaleTradingScreenState extends State<WholesaleTradingScreen> {
           },
           icon: const Icon(Icons.add),
           label: const Text('Create New RFQ (US-46 & US-48)'),
-          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F7D3A), foregroundColor: Colors.white),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF0F7D3A),
+            foregroundColor: Colors.white,
+          ),
         ),
         const SizedBox(height: 16),
-        const Text('Active RFQs', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        const Text(
+          'Active RFQs',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        ),
         const SizedBox(height: 8),
         Card(
           child: ListTile(
             title: const Text('Need 100 MT Potato'),
-            subtitle: const Text('Deadline: 20 Oct • Target Price: Rs.45/kg (±5%)'),
-            trailing: const Chip(label: Text('3 Bids'), backgroundColor: Colors.amberAccent),
+            subtitle: const Text(
+              'Deadline: 20 Oct • Target Price: Rs.45/kg (±5%)',
+            ),
+            trailing: const Chip(
+              label: Text('3 Bids'),
+              backgroundColor: Colors.amberAccent,
+            ),
             onTap: () {},
           ),
         ),
@@ -141,22 +173,41 @@ class _WholesaleTradingScreenState extends State<WholesaleTradingScreen> {
       context: context,
       isScrollControlled: true,
       builder: (context) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom, left: 16, right: 16, top: 16),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+          left: 16,
+          right: 16,
+          top: 16,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Create RFQ & Target Budget', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text(
+              'Create RFQ & Target Budget',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 12),
-            const TextField(decoration: InputDecoration(labelText: 'Commodity (e.g. Rice)')),
-            const TextField(decoration: InputDecoration(labelText: 'Quantity (MT)')),
-            const TextField(decoration: InputDecoration(labelText: 'Target Price per Kg (Rs.)')),
+            const TextField(
+              decoration: InputDecoration(labelText: 'Commodity (e.g. Rice)'),
+            ),
+            const TextField(
+              decoration: InputDecoration(labelText: 'Quantity (MT)'),
+            ),
+            const TextField(
+              decoration: InputDecoration(
+                labelText: 'Target Price per Kg (Rs.)',
+              ),
+            ),
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () => Navigator.pop(context),
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F7D3A), foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0F7D3A),
+                  foregroundColor: Colors.white,
+                ),
                 child: const Text('Publish RFQ'),
               ),
             ),
@@ -171,9 +222,16 @@ class _WholesaleTradingScreenState extends State<WholesaleTradingScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text('Staged Allocations for "100 MT Potato"', style: TextStyle(fontWeight: FontWeight.bold)),
+        const Text(
+          'Staged Allocations for "100 MT Potato"',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 12),
-        LinearProgressIndicator(value: 0.6, backgroundColor: Colors.grey.shade300, color: const Color(0xFF0F7D3A)),
+        LinearProgressIndicator(
+          value: 0.6,
+          backgroundColor: Colors.grey.shade300,
+          color: const Color(0xFF0F7D3A),
+        ),
         const SizedBox(height: 8),
         const Text('60 MT Committed out of 100 MT Target'),
         const SizedBox(height: 16),
@@ -190,7 +248,7 @@ class _WholesaleTradingScreenState extends State<WholesaleTradingScreen> {
             subtitle: Text('Status: Pending Acceptance'),
             trailing: Icon(Icons.access_time, color: Colors.orange),
           ),
-        )
+        ),
       ],
     );
   }
@@ -204,7 +262,9 @@ class _WholesaleTradingScreenState extends State<WholesaleTradingScreen> {
           child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.person)),
             title: const Text('Kavre Cooperative'),
-            subtitle: const Text('Are you willing to accept 40 MT instead of 50 MT?'),
+            subtitle: const Text(
+              'Are you willing to accept 40 MT instead of 50 MT?',
+            ),
             trailing: const Text('10:30 AM', style: TextStyle(fontSize: 12)),
             onTap: () {},
           ),

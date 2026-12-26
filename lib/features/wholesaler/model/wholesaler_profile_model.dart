@@ -40,7 +40,10 @@ class WholesalerProfileModel {
     this.createdAt,
   });
 
-  factory WholesalerProfileModel.fromMap(Map<String, dynamic> map, String documentId) {
+  factory WholesalerProfileModel.fromMap(
+    Map<String, dynamic> map,
+    String documentId,
+  ) {
     return WholesalerProfileModel(
       uid: documentId,
       fullName: map['fullName'] ?? '',
@@ -51,7 +54,8 @@ class WholesalerProfileModel {
       district: map['district'] ?? '',
       profileImage: map['profileImage'] ?? '',
       companyName: map['companyName'] ?? map['firmName'] ?? '',
-      registrationNumber: map['registrationNumber'] ?? map['registrationNo'] ?? '',
+      registrationNumber:
+          map['registrationNumber'] ?? map['registrationNo'] ?? '',
       panNumber: map['panNumber'] ?? '',
       mandiLicense: map['mandiLicense'] ?? map['licenseNumber'] ?? '',
       annualIntake: map['annualIntake'] ?? 0,

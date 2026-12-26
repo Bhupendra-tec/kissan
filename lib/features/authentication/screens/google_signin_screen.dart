@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+
 import '../../home/screens/main_navigation_screen.dart';
 import '../widgets/auth_widgets.dart';
 
@@ -19,10 +19,7 @@ class GoogleSignInScreen extends StatelessWidget {
           const Text(
             'Sign in with Google',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 29,
-              color: Color(0xFF333333),
-            ),
+            style: TextStyle(fontSize: 29, color: Color(0xFF333333)),
           ),
 
           const SizedBox(height: 15),
@@ -52,7 +49,7 @@ class GoogleSignInScreen extends StatelessWidget {
                   MaterialPageRoute(
                     builder: (_) => const MainNavigationScreen(),
                   ),
-                      (route) => false,
+                  (route) => false,
                 );
               },
               child: const Text('Continue'),
@@ -64,10 +61,7 @@ class GoogleSignInScreen extends StatelessWidget {
           const Text(
             'Demo screen only. Google authentication is not connected.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey,
-            ),
+            style: TextStyle(fontSize: 12, color: Colors.grey),
           ),
         ],
       ),

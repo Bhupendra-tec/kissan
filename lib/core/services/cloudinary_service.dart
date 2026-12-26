@@ -35,8 +35,8 @@ class CloudinaryUploadResult {
 
   factory CloudinaryUploadResult.fromJson(Map<String, dynamic> json) {
     return CloudinaryUploadResult(
-      secureUrl: json['secure_url'] as String,
-      publicId: json['public_id'] as String,
+      secureUrl: json['secure_url'] as String? ?? '',
+      publicId: json['public_id'] as String? ?? '',
       resourceType: json['resource_type'] as String? ?? 'image',
       bytes: (json['bytes'] as num?)?.toInt() ?? 0,
       format: json['format'] as String? ?? '',

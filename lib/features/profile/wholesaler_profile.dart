@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../authentication/presentation/providers/auth_provider.dart' as auth_prov;
+
+import '../authentication/presentation/providers/auth_provider.dart'
+    as auth_prov;
 import '../authentication/screens/change_password_screen.dart';
 import '../authentication/screens/auth_wrapper.dart';
 import '../../shared/models/user_profile_model.dart';
@@ -10,7 +12,6 @@ import '../kyc/shared/theme/kyc_theme.dart' show KYCVerificationStatus;
 import '../kyc/wholesaler/wholesaler_kyc_repository.dart';
 import '../wholesaler/repository/wholesaler_profile_repository_impl.dart';
 import '../wholesaler/viewmodel/wholesaler_profile_viewmodel.dart';
-
 
 /// Wholesaler Profile Screen (View Layer following strict MVVM architecture).
 /// Observes WholesalerProfileViewModel and delegates all data updates to the ViewModel.
@@ -38,13 +39,22 @@ class _WholesalerProfileView extends StatefulWidget {
 class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
   /// Interactive ImagePicker callback handler
   void _onImagePicked(String newPath) async {
-    final viewModel = Provider.of<WholesalerProfileViewModel>(context, listen: false);
+    final viewModel = Provider.of<WholesalerProfileViewModel>(
+      context,
+      listen: false,
+    );
     final success = await viewModel.updateProfileImage(newPath);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(success ? 'Wholesaler profile picture updated!' : 'Failed to update profile picture'),
-          backgroundColor: success ? DarkProfileTheme.primaryGreen : Colors.redAccent,
+          content: Text(
+            success
+                ? 'Wholesaler profile picture updated!'
+                : 'Failed to update profile picture',
+          ),
+          backgroundColor: success
+              ? DarkProfileTheme.primaryGreen
+              : Colors.redAccent,
         ),
       );
     }
@@ -52,7 +62,10 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
 
   /// Interactive Edit Profile modal bottom sheet
   void _openEditProfileSheet() {
-    final viewModel = Provider.of<WholesalerProfileViewModel>(context, listen: false);
+    final viewModel = Provider.of<WholesalerProfileViewModel>(
+      context,
+      listen: false,
+    );
     final profile = viewModel.profile;
 
     final nameCtrl = TextEditingController(text: profile?.fullName ?? '');
@@ -60,9 +73,13 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
     final emailCtrl = TextEditingController(text: profile?.email ?? '');
     final phoneCtrl = TextEditingController(text: profile?.phone ?? '');
     final addressCtrl = TextEditingController(text: profile?.address ?? '');
-    final regCtrl = TextEditingController(text: profile?.registrationNumber ?? '');
+    final regCtrl = TextEditingController(
+      text: profile?.registrationNumber ?? '',
+    );
     final panCtrl = TextEditingController(text: profile?.panNumber ?? '');
-    final licenseCtrl = TextEditingController(text: profile?.mandiLicense ?? '');
+    final licenseCtrl = TextEditingController(
+      text: profile?.mandiLicense ?? '',
+    );
     final provinceCtrl = TextEditingController(text: profile?.province ?? '');
     final districtCtrl = TextEditingController(text: profile?.district ?? '');
 
@@ -98,22 +115,65 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: DarkProfileTheme.textMuted),
+                      icon: const Icon(
+                        Icons.close,
+                        color: DarkProfileTheme.textMuted,
+                      ),
                       onPressed: () => Navigator.pop(context),
                     ),
                   ],
                 ),
                 const SizedBox(height: 14),
-                _buildEditTextField('Full Name', nameCtrl, Icons.person_outline),
-                _buildEditTextField('Company / Firm Name', companyCtrl, Icons.business_outlined),
-                _buildEditTextField('Email Address', emailCtrl, Icons.email_outlined),
-                _buildEditTextField('Phone Number', phoneCtrl, Icons.phone_outlined),
-                _buildEditTextField('Trade Hub Address', addressCtrl, Icons.location_on_outlined),
-                _buildEditTextField('Registration #', regCtrl, Icons.shield_outlined),
-                _buildEditTextField('PAN Number', panCtrl, Icons.badge_outlined),
-                _buildEditTextField('Mandi License #', licenseCtrl, Icons.storefront_outlined),
-                _buildEditTextField('Province', provinceCtrl, Icons.map_outlined),
-                _buildEditTextField('District', districtCtrl, Icons.domain_outlined),
+                _buildEditTextField(
+                  'Full Name',
+                  nameCtrl,
+                  Icons.person_outline,
+                ),
+                _buildEditTextField(
+                  'Company / Firm Name',
+                  companyCtrl,
+                  Icons.business_outlined,
+                ),
+                _buildEditTextField(
+                  'Email Address',
+                  emailCtrl,
+                  Icons.email_outlined,
+                ),
+                _buildEditTextField(
+                  'Phone Number',
+                  phoneCtrl,
+                  Icons.phone_outlined,
+                ),
+                _buildEditTextField(
+                  'Trade Hub Address',
+                  addressCtrl,
+                  Icons.location_on_outlined,
+                ),
+                _buildEditTextField(
+                  'Registration #',
+                  regCtrl,
+                  Icons.shield_outlined,
+                ),
+                _buildEditTextField(
+                  'PAN Number',
+                  panCtrl,
+                  Icons.badge_outlined,
+                ),
+                _buildEditTextField(
+                  'Mandi License #',
+                  licenseCtrl,
+                  Icons.storefront_outlined,
+                ),
+                _buildEditTextField(
+                  'Province',
+                  provinceCtrl,
+                  Icons.map_outlined,
+                ),
+                _buildEditTextField(
+                  'District',
+                  districtCtrl,
+                  Icons.domain_outlined,
+                ),
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
@@ -136,8 +196,14 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
                         Navigator.pop(context);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(success ? 'Wholesaler profile updated successfully!' : 'Failed to update profile'),
-                            backgroundColor: success ? DarkProfileTheme.primaryGreen : Colors.redAccent,
+                            content: Text(
+                              success
+                                  ? 'Wholesaler profile updated successfully!'
+                                  : 'Failed to update profile',
+                            ),
+                            backgroundColor: success
+                                ? DarkProfileTheme.primaryGreen
+                                : Colors.redAccent,
                           ),
                         );
                       }
@@ -152,7 +218,10 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
                     ),
                     child: const Text(
                       'Save Changes',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
@@ -186,7 +255,10 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: DarkProfileTheme.primaryGreen),
           ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 12,
+          ),
         ),
       ),
     );
@@ -208,12 +280,15 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
       );
     }
 
-    final hasImage = profile?.profileImage != null && profile!.profileImage.isNotEmpty;
+    final hasImage =
+        profile?.profileImage != null && profile!.profileImage.isNotEmpty;
 
     final profileData = UserProfileData(
       id: profile?.uid ?? '',
       role: 'Wholesaler',
-      firstName: (profile?.fullName.isNotEmpty ?? false) ? profile!.fullName : 'Wholesaler Partner',
+      firstName: (profile?.fullName.isNotEmpty ?? false)
+          ? profile!.fullName
+          : 'Wholesaler Partner',
       lastName: '',
       email: profile?.email ?? '',
       phone: profile?.phone ?? '',
@@ -224,7 +299,9 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
       district: profile?.district ?? '',
       municipality: '',
       wardNumber: '',
-      accountCreated: profile?.createdAt != null ? '${profile!.createdAt!.day}/${profile.createdAt!.month}/${profile.createdAt!.year}' : 'Recently',
+      accountCreated: profile?.createdAt != null
+          ? '${profile!.createdAt!.day}/${profile.createdAt!.month}/${profile.createdAt!.year}'
+          : 'Recently',
       avatarPath: hasImage ? profile.profileImage : null,
       avatarUrl: hasImage ? profile.profileImage : null,
       cropsCount: profile?.annualIntake.toInt() ?? 0,
@@ -250,7 +327,9 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: DarkProfileTheme.primaryGreen.withValues(alpha: 0.2),
+                          color: DarkProfileTheme.primaryGreen.withValues(
+                            alpha: 0.2,
+                          ),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -310,7 +389,10 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
                         onPressed: () {
                           Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (context) => const ChangePasswordScreen()),
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  const ChangePasswordScreen(),
+                            ),
                           );
                         },
                         icon: const Icon(
@@ -321,15 +403,20 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
                       ),
                       IconButton(
                         onPressed: () async {
-                           final auth = Provider.of<auth_prov.AuthProvider>(context, listen: false);
-                           await auth.logout();
-                           if (context.mounted) {
-                             Navigator.pushAndRemoveUntil(
-                               context,
-                               MaterialPageRoute(builder: (_) => const AuthWrapper()),
-                               (route) => false,
-                             );
-                           }
+                          final auth = Provider.of<auth_prov.AuthProvider>(
+                            context,
+                            listen: false,
+                          );
+                          await auth.logout();
+                          if (context.mounted) {
+                            Navigator.pushAndRemoveUntil(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const AuthWrapper(),
+                              ),
+                              (route) => false,
+                            );
+                          }
                         },
                         icon: const Icon(
                           Icons.logout,
@@ -366,9 +453,13 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
               DarkBannerCard(
                 avatarPath: profileData.avatarPath,
                 avatarUrl: profileData.avatarUrl,
-                name: profileData.fullName.isNotEmpty ? profileData.fullName : 'Wholesaler Partner',
+                name: profileData.fullName.isNotEmpty
+                    ? profileData.fullName
+                    : 'Wholesaler Partner',
                 role: profileData.role,
-                location: profileData.address.isNotEmpty ? profileData.address : 'Address not set',
+                location: profileData.address.isNotEmpty
+                    ? profileData.address
+                    : 'Address not set',
                 isVerified: profileData.isVerified,
                 onEditPressed: _openEditProfileSheet,
                 onImagePicked: _onImagePicked,
@@ -520,18 +611,45 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
                       decoration: BoxDecoration(
                         color: DarkProfileTheme.cardDark,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: DarkProfileTheme.primaryGreen.withValues(alpha: 0.3)),
+                        border: Border.all(
+                          color: DarkProfileTheme.primaryGreen.withValues(
+                            alpha: 0.3,
+                          ),
+                        ),
                       ),
                       child: ListTile(
-                        leading: const Icon(Icons.verified_user_outlined, color: DarkProfileTheme.primaryGreen),
-                        title: const Text('KYC Verification', style: TextStyle(color: DarkProfileTheme.textWhite, fontWeight: FontWeight.bold)),
-                        subtitle: const Text('Verify Mandi credentials', style: TextStyle(color: DarkProfileTheme.textMuted, fontSize: 12)),
-                        trailing: const Icon(Icons.arrow_forward_ios, size: 14, color: DarkProfileTheme.textMuted),
+                        leading: const Icon(
+                          Icons.verified_user_outlined,
+                          color: DarkProfileTheme.primaryGreen,
+                        ),
+                        title: const Text(
+                          'KYC Verification',
+                          style: TextStyle(
+                            color: DarkProfileTheme.textWhite,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        subtitle: const Text(
+                          'Verify Mandi credentials',
+                          style: TextStyle(
+                            color: DarkProfileTheme.textMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                        trailing: const Icon(
+                          Icons.arrow_forward_ios,
+                          size: 14,
+                          color: DarkProfileTheme.textMuted,
+                        ),
                         onTap: () async {
-                          final result = await Navigator.push<KYCVerificationStatus?>(
-                            context,
-                            MaterialPageRoute(builder: (context) => const UniversalKycScreen()),
-                          );
+                          final result =
+                              await Navigator.push<KYCVerificationStatus?>(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      const UniversalKycScreen(),
+                                ),
+                              );
                           if (result != null) {
                             WholesalerKYCRepository().updateStatus(result);
                           }
@@ -544,12 +662,20 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
 
               // 4. REUSABLE VERIFICATION BANNER
               DarkVerificationBanner(
-                title: (profile?.registrationNumber.isNotEmpty ?? false) ? 'Corporate KYC & Mandi Validated' : 'KYC Verification Pending',
-                subtitle: (profile?.registrationNumber.isNotEmpty ?? false) ? 'Authenticated by Nepal Agri Trade Directorate' : 'Complete your KYC to validate corporate credentials',
+                title: (profile?.registrationNumber.isNotEmpty ?? false)
+                    ? 'Corporate KYC & Mandi Validated'
+                    : 'KYC Verification Pending',
+                subtitle: (profile?.registrationNumber.isNotEmpty ?? false)
+                    ? 'Authenticated by Nepal Agri Trade Directorate'
+                    : 'Complete your KYC to validate corporate credentials',
                 onTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text((profile?.registrationNumber.isNotEmpty ?? false) ? 'KYC Verification is 100% Complete' : 'Please complete KYC verification'),
+                      content: Text(
+                        (profile?.registrationNumber.isNotEmpty ?? false)
+                            ? 'KYC Verification is 100% Complete'
+                            : 'Please complete KYC verification',
+                      ),
                       backgroundColor: DarkProfileTheme.primaryGreen,
                     ),
                   );

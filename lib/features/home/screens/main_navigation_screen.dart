@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../../shared/widgets/app_bottom_nav_bar.dart';
+
 import 'package:kissan/features/buyer/screen/make_dashboard/buyer_dashboard.dart';
 import 'package:kissan/features/farmer/screen/make_dashboard/farmer_dashboard.dart';
-import '../../kyc/expert/screens/permanent_expert_dashboard.dart' show ExpertDashboardPage;
+
+import '../../kyc/expert/screens/permanent_expert_dashboard.dart'
+    show ExpertDashboardPage;
 import '../../add_product/view/add_product_screen.dart';
 import '../../experts/screens/vet_profile.dart' show VetProfilePage;
 import '../../logistics/screens/driver_profile.dart' show DriverProfilePage;
-import '../../logistics/screens/permanent_logistics_dashboard.dart' show TransporterDashboardPage;
+import '../../logistics/screens/permanent_logistics_dashboard.dart'
+    show TransporterDashboardPage;
 import '../../profile/buyer_profile.dart';
 import '../../profile/farmer/screen/farmer_profile.dart';
 import '../../profile/wholesaler_profile.dart';
@@ -89,8 +93,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         return buyer_kyc.BuyerKYCRepository().status ==
             buyer_kyc.KYCVerificationStatus.verified;
       case UserRole.vet:
-        return ExpertKYCRepository().status ==
-            KYCVerificationStatus.verified;
+        return ExpertKYCRepository().status == KYCVerificationStatus.verified;
       case UserRole.wholesaler:
         return WholesalerKYCRepository().status ==
             KYCVerificationStatus.verified;
@@ -216,26 +219,16 @@ class _SimplePage extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            icon,
-            size: 75,
-            color: const Color(0xFF15963F),
-          ),
+          Icon(icon, size: 75, color: const Color(0xFF15963F)),
           const SizedBox(height: 18),
           Text(
             title,
-            style: const TextStyle(
-              fontSize: 27,
-              fontWeight: FontWeight.bold,
-            ),
+            style: const TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           Text(
             description,
-            style: const TextStyle(
-              fontSize: 16,
-              color: Colors.grey,
-            ),
+            style: const TextStyle(fontSize: 16, color: Colors.grey),
           ),
         ],
       ),

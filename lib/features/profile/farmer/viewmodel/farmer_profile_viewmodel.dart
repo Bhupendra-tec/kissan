@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
 import '../model/farmer_profile_model.dart';
 import '../repository/farmer_profile_repository.dart';
 import '../repository/farmer_profile_repository_impl.dart';
@@ -13,7 +15,7 @@ class FarmerProfileViewModel extends ChangeNotifier {
   StreamSubscription<FarmerProfileModel?>? _subscription;
 
   FarmerProfileViewModel({FarmerProfileRepository? repository})
-      : _repository = repository ?? FarmerProfileRepositoryImpl() {
+    : _repository = repository ?? FarmerProfileRepositoryImpl() {
     _init();
   }
 
@@ -33,19 +35,21 @@ class FarmerProfileViewModel extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
 
-    _subscription = _repository.streamProfile(uid).listen(
-      (profileModel) {
-        _profile = profileModel;
-        _isLoading = false;
-        _errorMessage = null;
-        notifyListeners();
-      },
-      onError: (error) {
-        _isLoading = false;
-        _errorMessage = error.toString();
-        notifyListeners();
-      },
-    );
+    _subscription = _repository
+        .streamProfile(uid)
+        .listen(
+          (profileModel) {
+            _profile = profileModel;
+            _isLoading = false;
+            _errorMessage = null;
+            notifyListeners();
+          },
+          onError: (error) {
+            _isLoading = false;
+            _errorMessage = error.toString();
+            notifyListeners();
+          },
+        );
   }
 
   Future<bool> updateProfileData(Map<String, dynamic> data) async {

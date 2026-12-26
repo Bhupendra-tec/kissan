@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../../data/models/app_user_model.dart';
 import '../../../home/screens/main_navigation_screen.dart';
 
@@ -16,7 +17,10 @@ abstract class AuthRepository {
     String? address,
   });
 
-  Future<UserCredential> loginWithEmailAndPassword(String email, String password);
+  Future<UserCredential> loginWithEmailAndPassword(
+    String email,
+    String password,
+  );
 
   Future<UserCredential?> signInWithGoogle();
 

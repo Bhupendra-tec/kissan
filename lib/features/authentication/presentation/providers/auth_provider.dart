@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../../domain/repositories/auth_repository.dart';
 import '../../data/models/app_user_model.dart';
 import '../../data/repositories/auth_repository_impl.dart';
@@ -14,7 +15,7 @@ class AuthProvider extends ChangeNotifier {
   String? _errorMessage;
 
   AuthProvider({AuthRepository? authRepository})
-      : _authRepository = authRepository ?? AuthRepositoryImpl() {
+    : _authRepository = authRepository ?? AuthRepositoryImpl() {
     _init();
   }
 
@@ -31,7 +32,7 @@ class AuthProvider extends ChangeNotifier {
         notifyListeners();
         try {
           await _fetchAppUser(user.uid);
-          // Removed the automatic logout here because it conflicts with the registration 
+          // Removed the automatic logout here because it conflicts with the registration
           // flow (where the stream fires before the Firestore document is fully created).
         } finally {
           _isLoading = false;
@@ -112,8 +113,8 @@ class AuthProvider extends ChangeNotifier {
     clearError();
     try {
       await _authRepository.loginWithEmailAndPassword(email, password);
-      
-      // We must explicitly fetch the user again, because the 'self-heal' mechanism 
+
+      // We must explicitly fetch the user again, because the 'self-heal' mechanism
       // in loginWithEmailAndPassword might have just created the Firestore document,
       // and the stream listener would have missed it.
       if (_firebaseUser != null) {
@@ -180,7 +181,9 @@ class AuthProvider extends ChangeNotifier {
       if (_appUser != null) {
         // Update local emailVerified status if changed
         if (_appUser!.emailVerified != _firebaseUser!.emailVerified) {
-          _appUser = _appUser!.copyWith(emailVerified: _firebaseUser!.emailVerified);
+          _appUser = _appUser!.copyWith(
+            emailVerified: _firebaseUser!.emailVerified,
+          );
           await _authRepository.updateUserProfile(_appUser!);
         }
       }
@@ -214,7 +217,10 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> updatePassword(String currentPassword, String newPassword) async {
+  Future<bool> updatePassword(
+    String currentPassword,
+    String newPassword,
+  ) async {
     _setLoading(true);
     clearError();
     try {

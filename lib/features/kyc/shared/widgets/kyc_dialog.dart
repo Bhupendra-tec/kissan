@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/kyc_theme.dart';
 
 /// Popup Modal Alert Dialog Template.
@@ -68,17 +69,17 @@ class KYCVerificationDialog extends StatelessWidget {
                   backgroundColor: KYCDashboardTheme.primaryBlue,
                   foregroundColor: Colors.white,
                   elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
                   ),
                 ),
                 child: const Text(
                   'Click Here',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                 ),
               ),
             ],

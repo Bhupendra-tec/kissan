@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/kyc_theme.dart';
 import 'kyc_status_badge.dart';
 
@@ -32,7 +33,12 @@ class KYCHeaderBanner extends StatelessWidget {
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       child: Padding(
-        padding: const EdgeInsets.only(left: 20, right: 20, top: 16, bottom: 24),
+        padding: const EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 16,
+          bottom: 24,
+        ),
         child: Column(
           children: [
             Row(
@@ -46,10 +52,7 @@ class KYCHeaderBanner extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                KYCStatusBadge(
-                  status: status,
-                  onTap: onStatusBadgeTap,
-                ),
+                KYCStatusBadge(status: status, onTap: onStatusBadgeTap),
               ],
             ),
             const SizedBox(height: 20),

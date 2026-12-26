@@ -30,43 +30,37 @@ final List<CommunityVerifiedUser> kCommunityVerifiedUsers = const [
     id: 'usr_001',
     name: 'Ram Bahadur Thapa',
     role: 'Farmer',
-    avatarUrl:
-        'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80',
+    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80',
   ),
   CommunityVerifiedUser(
     id: 'usr_002',
     name: 'Sita Devkota',
     role: 'Buyer',
-    avatarUrl:
-        'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&auto=format&fit=crop&q=80',
+    avatarUrl: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&auto=format&fit=crop&q=80',
   ),
   CommunityVerifiedUser(
     id: 'usr_003',
     name: 'Hari Prasad Sharma',
     role: 'Wholesaler',
-    avatarUrl:
-        'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400&auto=format&fit=crop&q=80',
+    avatarUrl: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400&auto=format&fit=crop&q=80',
   ),
   CommunityVerifiedUser(
     id: 'usr_004',
     name: 'Gita Tamang',
     role: 'Vet / Agriculture Expert',
-    avatarUrl:
-        'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80',
+    avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80',
   ),
   CommunityVerifiedUser(
     id: 'usr_005',
     name: 'Bikash Gurung',
     role: 'Logistic Provider',
-    avatarUrl:
-        'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400&auto=format&fit=crop&q=80',
+    avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400&auto=format&fit=crop&q=80',
   ),
   CommunityVerifiedUser(
     id: 'usr_006',
     name: 'Mina Rai',
     role: 'Farmer',
-    avatarUrl:
-        'https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=400&auto=format&fit=crop&q=80',
+    avatarUrl: 'https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=400&auto=format&fit=crop&q=80',
   ),
 ];
 
@@ -99,8 +93,8 @@ class _CommunityUserSearchState extends State<CommunityUserSearch> {
       _matches = q.isEmpty
           ? <CommunityVerifiedUser>[]
           : kCommunityVerifiedUsers
-              .where((u) => u.name.toLowerCase().startsWith(q))
-              .toList();
+                .where((u) => u.name.toLowerCase().startsWith(q))
+                .toList();
     });
   }
 
@@ -111,8 +105,7 @@ class _CommunityUserSearchState extends State<CommunityUserSearch> {
     });
   }
 
-  bool get _showResults =>
-      _matches.isNotEmpty || _ctrl.text.trim().isNotEmpty;
+  bool get _showResults => _matches.isNotEmpty || _ctrl.text.trim().isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -140,11 +133,7 @@ class _CommunityUserSearchState extends State<CommunityUserSearch> {
                 size: 22,
               ),
               suffixIcon: _ctrl.text.isEmpty
-                  ? const Icon(
-                      Icons.tune_rounded,
-                      color: _kMuted,
-                      size: 20,
-                    )
+                  ? const Icon(Icons.tune_rounded, color: _kMuted, size: 20)
                   : IconButton(
                       icon: const Icon(
                         Icons.close_rounded,
@@ -196,10 +185,9 @@ class _CommunityUserSearchState extends State<CommunityUserSearch> {
                           leading: CircleAvatar(
                             radius: 20,
                             backgroundColor: Colors.grey.shade300,
-                            backgroundImage:
-                                user.avatarUrl != null
-                                    ? NetworkImage(user.avatarUrl!)
-                                    : null,
+                            backgroundImage: user.avatarUrl != null
+                                ? NetworkImage(user.avatarUrl!)
+                                : null,
                             child: user.avatarUrl == null
                                 ? const Icon(
                                     Icons.person,

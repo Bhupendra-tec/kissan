@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/kyc_theme.dart';
 
 /// Generic Reusable Primary Action Button Template.
@@ -30,10 +31,7 @@ class KYCPrimaryButton extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.bold,
-          ),
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
         ),
       ),
     );

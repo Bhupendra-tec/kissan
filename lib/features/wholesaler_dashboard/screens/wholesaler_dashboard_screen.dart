@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../kyc/shared/theme/kyc_theme.dart';
 import '../../kyc/shared/widgets/kyc_alert_banner.dart';
 import '../../kyc/shared/widgets/kyc_dialog.dart';
@@ -12,7 +13,8 @@ class WholesalerDashboardScreen extends StatefulWidget {
   const WholesalerDashboardScreen({super.key});
 
   @override
-  State<WholesalerDashboardScreen> createState() => _WholesalerDashboardScreenState();
+  State<WholesalerDashboardScreen> createState() =>
+      _WholesalerDashboardScreenState();
 }
 
 class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
@@ -52,9 +54,7 @@ class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
   Future<void> _openWholesalerKYCScreen() async {
     final result = await Navigator.push<KYCVerificationStatus?>(
       context,
-      MaterialPageRoute(
-        builder: (context) => const UniversalKycScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const UniversalKycScreen()),
     );
 
     if (result != null && mounted) {
@@ -64,7 +64,9 @@ class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
       if (result == KYCVerificationStatus.submitted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Wholesaler KYC verification request submitted. Waiting for admin approval.'),
+            content: Text(
+              'Wholesaler KYC verification request submitted. Waiting for admin approval.',
+            ),
             backgroundColor: Color(0xFFD97706),
             duration: Duration(seconds: 4),
           ),
@@ -82,7 +84,9 @@ class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
     if (newStatus == KYCVerificationStatus.verified) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Wholesaler KYC Verified! Full procurement & escrow unlocked.'),
+          content: Text(
+            'Wholesaler KYC Verified! Full procurement & escrow unlocked.',
+          ),
           backgroundColor: Color(0xFF10B981),
         ),
       );
@@ -185,11 +189,17 @@ class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FA),
       appBar: AppBar(
-        title: const Text('Wholesaler Dashboard', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Wholesaler Dashboard',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
         backgroundColor: const Color(0xFF0F7D3A), // Kissan Green
         elevation: 0,
         actions: [
-          IconButton(icon: const Icon(Icons.notifications_active, color: Colors.white), onPressed: () {}),
+          IconButton(
+            icon: const Icon(Icons.notifications_active, color: Colors.white),
+            onPressed: () {},
+          ),
         ],
       ),
       body: Column(
@@ -213,12 +223,17 @@ class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
                   const SizedBox(height: 24),
 
                   // Feature Modules Navigation
-                  const Text('Dashboard Modules', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  const Text(
+                    'Dashboard Modules',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 12),
                   _buildModuleCard(
                     context,
                     'Wholesale Trading & RFQ',
-                    isVerified ? 'Bulk crop listings, RFQs, staged allocation & messaging.' : 'Locked — Complete KYC to access trading',
+                    isVerified
+                        ? 'Bulk crop listings, RFQs, staged allocation & messaging.'
+                        : 'Locked — Complete KYC to access trading',
                     Icons.storefront,
                     const WholesaleTradingScreen(),
                     isVerified,
@@ -227,7 +242,9 @@ class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
                   _buildModuleCard(
                     context,
                     'Price Negotiation & Contracts',
-                    isVerified ? 'Real-time counter offers, allocation & pre-harvest contracts.' : 'Locked — Complete KYC to access contracts',
+                    isVerified
+                        ? 'Real-time counter offers, allocation & pre-harvest contracts.'
+                        : 'Locked — Complete KYC to access contracts',
                     Icons.handshake,
                     const PriceNegotiationScreen(),
                     isVerified,
@@ -236,7 +253,9 @@ class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
                   _buildModuleCard(
                     context,
                     'Wholesale Management',
-                    isVerified ? 'Trade lifecycle, procurement archive & supplier hub.' : 'Locked — Complete KYC to access management',
+                    isVerified
+                        ? 'Trade lifecycle, procurement archive & supplier hub.'
+                        : 'Locked — Complete KYC to access management',
                     Icons.dashboard_customize,
                     const WholesaleManagementScreen(),
                     isVerified,
@@ -245,7 +264,10 @@ class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
                   const SizedBox(height: 24),
 
                   // Recent Transactions (Mock)
-                  const Text('Recent Deliveries & Transactions', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  const Text(
+                    'Recent Deliveries & Transactions',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 12),
                   _buildRecentTransactions(),
                 ],
@@ -288,46 +310,86 @@ class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
         children: [
           Icon(icon, color: const Color(0xFF0F7D3A), size: 24),
           const SizedBox(height: 8),
-          Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          Text(title, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          Text(
+            title,
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildModuleCard(BuildContext context, String title, String subtitle, IconData icon, Widget targetScreen, bool isVerified) {
+  Widget _buildModuleCard(
+    BuildContext context,
+    String title,
+    String subtitle,
+    IconData icon,
+    Widget targetScreen,
+    bool isVerified,
+  ) {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: isVerified ? Colors.grey.shade200 : Colors.orange.withValues(alpha: 0.5)),
+        side: BorderSide(
+          color: isVerified
+              ? Colors.grey.shade200
+              : Colors.orange.withValues(alpha: 0.5),
+        ),
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.all(16),
         leading: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: isVerified ? const Color(0xFF0F7D3A).withValues(alpha: 0.1) : Colors.orange.withValues(alpha: 0.1),
+            color: isVerified
+                ? const Color(0xFF0F7D3A).withValues(alpha: 0.1)
+                : Colors.orange.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, color: isVerified ? const Color(0xFF0F7D3A) : Colors.orange),
+          child: Icon(
+            icon,
+            color: isVerified ? const Color(0xFF0F7D3A) : Colors.orange,
+          ),
         ),
         title: Row(
           children: [
-            Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
-            if (!isVerified) const Icon(Icons.lock, size: 16, color: Colors.orange),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+            if (!isVerified)
+              const Icon(Icons.lock, size: 16, color: Colors.orange),
           ],
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 4.0),
-          child: Text(subtitle, style: TextStyle(color: isVerified ? Colors.grey.shade600 : Colors.orange.shade800, fontSize: 12)),
+          child: Text(
+            subtitle,
+            style: TextStyle(
+              color: isVerified ? Colors.grey.shade600 : Colors.orange.shade800,
+              fontSize: 12,
+            ),
+          ),
         ),
         trailing: const Icon(Icons.arrow_forward_ios, size: 16),
         onTap: () {
           if (!isVerified) {
             _showRestrictedActionDialog(title);
           } else {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => targetScreen));
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => targetScreen),
+            );
           }
         },
       ),
@@ -348,18 +410,44 @@ class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
         separatorBuilder: (context, index) => const Divider(height: 1),
         itemBuilder: (context, index) {
           final transactions = [
-            {'crop': 'Premium Tomatoes', 'qty': '12 MT', 'status': 'Delivered', 'time': '2 hours ago'},
-            {'crop': 'Basmati Rice', 'qty': '50 MT', 'status': 'In Transit', 'time': '5 hours ago'},
-            {'crop': 'Potatoes', 'qty': '30 MT', 'status': 'Pledged', 'time': '1 day ago'},
+            {
+              'crop': 'Premium Tomatoes',
+              'qty': '12 MT',
+              'status': 'Delivered',
+              'time': '2 hours ago',
+            },
+            {
+              'crop': 'Basmati Rice',
+              'qty': '50 MT',
+              'status': 'In Transit',
+              'time': '5 hours ago',
+            },
+            {
+              'crop': 'Potatoes',
+              'qty': '30 MT',
+              'status': 'Pledged',
+              'time': '1 day ago',
+            },
           ];
           final t = transactions[index];
           return ListTile(
-            leading: const CircleAvatar(backgroundColor: Color(0xFFD7EBDD), child: Icon(Icons.agriculture, color: Color(0xFF0F7D3A))),
-            title: Text(t['crop']!, style: const TextStyle(fontWeight: FontWeight.w600)),
+            leading: const CircleAvatar(
+              backgroundColor: Color(0xFFD7EBDD),
+              child: Icon(Icons.agriculture, color: Color(0xFF0F7D3A)),
+            ),
+            title: Text(
+              t['crop']!,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
             subtitle: Text('${t['qty']} • ${t['time']}'),
             trailing: Chip(
-              label: Text(t['status']!, style: const TextStyle(fontSize: 10, color: Colors.white)),
-              backgroundColor: t['status'] == 'Delivered' ? Colors.green : (t['status'] == 'In Transit' ? Colors.blue : Colors.orange),
+              label: Text(
+                t['status']!,
+                style: const TextStyle(fontSize: 10, color: Colors.white),
+              ),
+              backgroundColor: t['status'] == 'Delivered'
+                  ? Colors.green
+                  : (t['status'] == 'In Transit' ? Colors.blue : Colors.orange),
             ),
           );
         },

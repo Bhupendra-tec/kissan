@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../presentation/providers/auth_provider.dart';
 import '../widgets/auth_widgets.dart';
 
@@ -39,10 +40,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
           children: [
             const Text(
               'Change Password',
-              style: TextStyle(
-                fontSize: 28,
-                color: Color(0xFF333333),
-              ),
+              style: TextStyle(fontSize: 28, color: Color(0xFF333333)),
             ),
             const SizedBox(height: 30),
             AuthTextField(
@@ -67,44 +65,62 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               width: double.infinity,
               height: 60,
               child: ElevatedButton(
-                onPressed: auth.isLoading ? null : () async {
-                  final current = _currentPasswordCtrl.text;
-                  final newPass = _newPasswordCtrl.text;
-                  final confirm = _confirmPasswordCtrl.text;
+                onPressed: auth.isLoading
+                    ? null
+                    : () async {
+                        final current = _currentPasswordCtrl.text;
+                        final newPass = _newPasswordCtrl.text;
+                        final confirm = _confirmPasswordCtrl.text;
 
-                  if (current.isEmpty || newPass.isEmpty || confirm.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Please fill all fields')),
-                    );
-                    return;
-                  }
+                        if (current.isEmpty ||
+                            newPass.isEmpty ||
+                            confirm.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Please fill all fields'),
+                            ),
+                          );
+                          return;
+                        }
 
-                  if (newPass != confirm) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('New passwords do not match')),
-                    );
-                    return;
-                  }
+                        if (newPass != confirm) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('New passwords do not match'),
+                            ),
+                          );
+                          return;
+                        }
 
-                  if (newPass.length < 6) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Password must be at least 6 characters')),
-                    );
-                    return;
-                  }
+                        if (newPass.length < 6) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Password must be at least 6 characters',
+                              ),
+                            ),
+                          );
+                          return;
+                        }
 
-                  final success = await auth.updatePassword(current, newPass);
-                  if (success && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Password changed successfully.')),
-                    );
-                    Navigator.pop(context);
-                  } else if (context.mounted && auth.errorMessage != null) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(auth.errorMessage!)),
-                    );
-                  }
-                },
+                        final success = await auth.updatePassword(
+                          current,
+                          newPass,
+                        );
+                        if (success && context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Password changed successfully.'),
+                            ),
+                          );
+                          Navigator.pop(context);
+                        } else if (context.mounted &&
+                            auth.errorMessage != null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(auth.errorMessage!)),
+                          );
+                        }
+                      },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF0798F5),
                   foregroundColor: Colors.white,

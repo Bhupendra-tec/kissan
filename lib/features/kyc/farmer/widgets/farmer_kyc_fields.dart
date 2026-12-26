@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../shared/theme/kyc_theme.dart';
 import '../../shared/widgets/kyc_dropdown.dart';
 import '../../shared/widgets/kyc_text_field.dart';
@@ -84,17 +85,37 @@ class FarmerAgriculturalCard extends StatelessWidget {
           const SizedBox(height: 14),
           _buildDetailRow(Icons.business_outlined, 'Farm Name', farmName),
           const Divider(height: 18, color: KYCDashboardTheme.borderLight),
-          _buildDetailRow(Icons.square_foot_outlined, 'Total Land Area', landArea),
+          _buildDetailRow(
+            Icons.square_foot_outlined,
+            'Total Land Area',
+            landArea,
+          ),
           const Divider(height: 18, color: KYCDashboardTheme.borderLight),
-          _buildDetailRow(Icons.category_outlined, 'Category / Farm Type', farmType),
+          _buildDetailRow(
+            Icons.category_outlined,
+            'Category / Farm Type',
+            farmType,
+          ),
           const Divider(height: 18, color: KYCDashboardTheme.borderLight),
-          _buildDetailRow(Icons.badge_outlined, 'Krishi Identity Card #', krishiCardId),
+          _buildDetailRow(
+            Icons.badge_outlined,
+            'Krishi Identity Card #',
+            krishiCardId,
+          ),
           const Divider(height: 18, color: KYCDashboardTheme.borderLight),
-          _buildDetailRow(Icons.verified_outlined, 'Soil Health Card', soilCardStatus),
+          _buildDetailRow(
+            Icons.verified_outlined,
+            'Soil Health Card',
+            soilCardStatus,
+          ),
           const Divider(height: 18, color: KYCDashboardTheme.borderLight),
           _buildDetailRow(Icons.eco_outlined, 'Primary Crops', primaryCrops),
           const Divider(height: 18, color: KYCDashboardTheme.borderLight),
-          _buildDetailRow(Icons.history_edu_outlined, 'Farming Experience', experience),
+          _buildDetailRow(
+            Icons.history_edu_outlined,
+            'Farming Experience',
+            experience,
+          ),
         ],
       ),
     );
@@ -193,11 +214,7 @@ class FarmerKYCFormFields extends StatelessWidget {
           items: FarmerKYCConstants.farmTypes.map((type) {
             return DropdownMenuItem<String>(
               value: type,
-              child: Text(
-                type,
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
-              ),
+              child: Text(type, overflow: TextOverflow.ellipsis, maxLines: 1),
             );
           }).toList(),
           onChanged: onFarmTypeChanged,
@@ -209,11 +226,7 @@ class FarmerKYCFormFields extends StatelessWidget {
           items: FarmerKYCConstants.landOwnershipTypes.map((type) {
             return DropdownMenuItem<String>(
               value: type,
-              child: Text(
-                type,
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
-              ),
+              child: Text(type, overflow: TextOverflow.ellipsis, maxLines: 1),
             );
           }).toList(),
           onChanged: onLandOwnershipChanged,

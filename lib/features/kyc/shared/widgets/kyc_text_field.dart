@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/kyc_theme.dart';
 
 /// Generic Reusable Outlined TextField Template.
@@ -43,9 +44,15 @@ class KYCOutlinedTextField extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: KYCDashboardTheme.primaryBlue, width: 1.5),
+            borderSide: const BorderSide(
+              color: KYCDashboardTheme.primaryBlue,
+              width: 1.5,
+            ),
           ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 14,
+          ),
         ),
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../shared/theme/kyc_theme.dart';
 import '../../shared/widgets/kyc_button.dart';
 import '../../shared/widgets/kyc_text_field.dart';
@@ -54,7 +55,9 @@ class _ExpertKYCScreenState extends State<ExpertKYCScreen> {
   void _handleSubmit() {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Vet/Doctor KYC submitted for verification. Under review.'),
+        content: Text(
+          'Vet/Doctor KYC submitted for verification. Under review.',
+        ),
         backgroundColor: Color(0xFFD97706),
         duration: Duration(seconds: 3),
       ),
@@ -105,7 +108,10 @@ class _ExpertKYCScreenState extends State<ExpertKYCScreen> {
               color: KYCDashboardTheme.lightBg,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Icon(Icons.upload_file, color: KYCDashboardTheme.primaryBlue),
+            child: const Icon(
+              Icons.upload_file,
+              color: KYCDashboardTheme.primaryBlue,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -140,7 +146,10 @@ class _ExpertKYCScreenState extends State<ExpertKYCScreen> {
                 borderRadius: BorderRadius.circular(8),
               ),
             ),
-            child: const Text('Upload', style: TextStyle(fontSize: 12, color: KYCDashboardTheme.textDark)),
+            child: const Text(
+              'Upload',
+              style: TextStyle(fontSize: 12, color: KYCDashboardTheme.textDark),
+            ),
           ),
         ],
       ),
@@ -162,7 +171,11 @@ class _ExpertKYCScreenState extends State<ExpertKYCScreen> {
                   shape: BoxShape.circle,
                   border: Border.all(color: KYCDashboardTheme.borderLight),
                 ),
-                child: const Icon(Icons.person, size: 50, color: KYCDashboardTheme.textMuted),
+                child: const Icon(
+                  Icons.person,
+                  size: 50,
+                  color: KYCDashboardTheme.textMuted,
+                ),
               ),
               Container(
                 padding: const EdgeInsets.all(6),
@@ -170,14 +183,22 @@ class _ExpertKYCScreenState extends State<ExpertKYCScreen> {
                   color: KYCDashboardTheme.primaryBlue,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.camera_alt, size: 16, color: Colors.white),
+                child: const Icon(
+                  Icons.camera_alt,
+                  size: 16,
+                  color: Colors.white,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 8),
           const Text(
             'Upload Profile Photo',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: KYCDashboardTheme.primaryBlue),
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: KYCDashboardTheme.primaryBlue,
+            ),
           ),
           const SizedBox(height: 20),
         ],
@@ -194,10 +215,18 @@ class _ExpertKYCScreenState extends State<ExpertKYCScreen> {
           children: [
             // Top Green Curved Header Banner
             Container(
-              padding: const EdgeInsets.only(left: 12, right: 16, top: 12, bottom: 20),
+              padding: const EdgeInsets.only(
+                left: 12,
+                right: 16,
+                top: 12,
+                bottom: 20,
+              ),
               decoration: const BoxDecoration(
-                color: KYCDashboardTheme.primaryBlue, // Mapped to Kissan Green in theme
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+                color: KYCDashboardTheme
+                    .primaryBlue, // Mapped to Kissan Green in theme
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(24),
+                ),
               ),
               child: Row(
                 children: [
@@ -221,10 +250,7 @@ class _ExpertKYCScreenState extends State<ExpertKYCScreen> {
                         SizedBox(height: 2),
                         Text(
                           'Complete your professional profile',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.white70,
-                          ),
+                          style: TextStyle(fontSize: 12, color: Colors.white70),
                         ),
                       ],
                     ),
@@ -305,9 +331,13 @@ class _ExpertKYCScreenState extends State<ExpertKYCScreen> {
                         'Upload these documents to verify your identity and credentials.',
                       ),
 
-                      _buildDocumentUploadTile('Citizenship / National ID (Front & Back)'),
+                      _buildDocumentUploadTile(
+                        'Citizenship / National ID (Front & Back)',
+                      ),
                       _buildDocumentUploadTile('NVC Registration Certificate'),
-                      _buildDocumentUploadTile('Academic Qualification Certificate'),
+                      _buildDocumentUploadTile(
+                        'Academic Qualification Certificate',
+                      ),
 
                       const Divider(height: 40),
                       _buildSectionTitle(
@@ -327,7 +357,10 @@ class _ExpertKYCScreenState extends State<ExpertKYCScreen> {
                         icon: Icons.map_outlined,
                         controller: _clinicAddressCtrl,
                       ),
-                      _buildDocumentUploadTile('Work / Experience Letter', isOptional: true),
+                      _buildDocumentUploadTile(
+                        'Work / Experience Letter',
+                        isOptional: true,
+                      ),
 
                       const SizedBox(height: 10),
 

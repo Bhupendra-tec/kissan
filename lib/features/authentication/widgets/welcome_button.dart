@@ -1,15 +1,10 @@
-
 import 'package:flutter/material.dart';
 
 class WelcomeButton extends StatelessWidget {
   final String text;
   final VoidCallback onPressed;
 
-  const WelcomeButton({
-    super.key,
-    required this.text,
-    required this.onPressed,
-  });
+  const WelcomeButton({super.key, required this.text, required this.onPressed});
 
   @override
   Widget build(BuildContext context) {
@@ -32,10 +27,7 @@ class WelcomeButton extends StatelessWidget {
 
         child: Text(
           text,
-          style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-          ),
+          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
         ),
       ),
     );

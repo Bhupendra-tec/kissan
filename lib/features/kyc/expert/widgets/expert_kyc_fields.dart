@@ -5,6 +5,6 @@ class ExpertKYCConstants {
     'Livestock Inspector',
     'Agro-Economist',
     'Soil Scientist',
-    'Other Agricultural Expert'
+    'Other Agricultural Expert',
   ];
 }

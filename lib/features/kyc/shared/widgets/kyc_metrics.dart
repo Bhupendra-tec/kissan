@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/kyc_theme.dart';
 
 /// Generic Metric Tile Item Model for KYCMetricsGrid.
@@ -23,11 +24,7 @@ class KYCMetricsGrid extends StatelessWidget {
   final KYCVerificationStatus status;
   final List<KYCMetricTileItem> tiles;
 
-  const KYCMetricsGrid({
-    super.key,
-    required this.status,
-    required this.tiles,
-  });
+  const KYCMetricsGrid({super.key, required this.status, required this.tiles});
 
   @override
   Widget build(BuildContext context) {

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../model/farmer_profile_model.dart';
 import 'farmer_profile_repository.dart';
 
@@ -10,8 +11,8 @@ class FarmerProfileRepositoryImpl implements FarmerProfileRepository {
   FarmerProfileRepositoryImpl({
     FirebaseFirestore? firestore,
     FirebaseAuth? firebaseAuth,
-  })  : _firestore = firestore ?? FirebaseFirestore.instance,
-        _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
+  }) : _firestore = firestore ?? FirebaseFirestore.instance,
+       _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
 
   @override
   String? get currentUid => _firebaseAuth.currentUser?.uid;

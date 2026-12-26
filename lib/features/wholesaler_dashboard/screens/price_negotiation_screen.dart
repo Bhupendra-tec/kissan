@@ -13,7 +13,10 @@ class _PriceNegotiationScreenState extends State<PriceNegotiationScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FA),
       appBar: AppBar(
-        title: const Text('Price Negotiation', style: TextStyle(color: Colors.white, fontSize: 18)),
+        title: const Text(
+          'Price Negotiation',
+          style: TextStyle(color: Colors.white, fontSize: 18),
+        ),
         backgroundColor: const Color(0xFF0F7D3A),
       ),
       body: DefaultTabController(
@@ -31,10 +34,7 @@ class _PriceNegotiationScreenState extends State<PriceNegotiationScreen> {
             ),
             Expanded(
               child: TabBarView(
-                children: [
-                  _buildCounterOffers(),
-                  _buildForwardContracts(),
-                ],
+                children: [_buildCounterOffers(), _buildForwardContracts()],
               ),
             ),
           ],
@@ -49,7 +49,9 @@ class _PriceNegotiationScreenState extends State<PriceNegotiationScreen> {
       children: [
         Card(
           elevation: 2,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -58,12 +60,27 @@ class _PriceNegotiationScreenState extends State<PriceNegotiationScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Offer: 20 MT Onion', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    const Text(
+                      'Offer: 20 MT Onion',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(color: Colors.orange.shade50, borderRadius: BorderRadius.circular(8)),
-                      child: const Text('Expires: 12h', style: TextStyle(color: Colors.orange, fontSize: 12)),
-                    )
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Text(
+                        'Expires: 12h',
+                        style: TextStyle(color: Colors.orange, fontSize: 12),
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -71,14 +88,19 @@ class _PriceNegotiationScreenState extends State<PriceNegotiationScreen> {
                 const Text('Proposed Price: Rs.60 / kg'),
                 const Text('Your Target: Rs.55 / kg'),
                 const Divider(height: 24),
-                const Text('Total Payout at Proposed: Rs.1,200,000', style: TextStyle(fontWeight: FontWeight.w600)),
+                const Text(
+                  'Total Payout at Proposed: Rs.1,200,000',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
                 const SizedBox(height: 16),
                 Row(
                   children: [
                     Expanded(
                       child: OutlinedButton(
                         onPressed: () {},
-                        style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.red,
+                        ),
                         child: const Text('Reject'),
                       ),
                     ),
@@ -89,7 +111,10 @@ class _PriceNegotiationScreenState extends State<PriceNegotiationScreen> {
                           // US-51: Volume & Allocation Counter Proposals
                           _showCounterProposalDialog(context);
                         },
-                        style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black87),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.amber,
+                          foregroundColor: Colors.black87,
+                        ),
                         child: const Text('Counter'),
                       ),
                     ),
@@ -97,16 +122,19 @@ class _PriceNegotiationScreenState extends State<PriceNegotiationScreen> {
                     Expanded(
                       child: ElevatedButton(
                         onPressed: () {},
-                        style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F7D3A), foregroundColor: Colors.white),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF0F7D3A),
+                          foregroundColor: Colors.white,
+                        ),
                         child: const Text('Accept'),
                       ),
                     ),
                   ],
-                )
+                ),
               ],
             ),
           ),
-        )
+        ),
       ],
     );
   }
@@ -120,18 +148,28 @@ class _PriceNegotiationScreenState extends State<PriceNegotiationScreen> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: const [
-              TextField(decoration: InputDecoration(labelText: 'New Price (Rs/kg)')),
+              TextField(
+                decoration: InputDecoration(labelText: 'New Price (Rs/kg)'),
+              ),
               SizedBox(height: 12),
-              TextField(decoration: InputDecoration(labelText: 'Adjust Quantity (MT)')),
+              TextField(
+                decoration: InputDecoration(labelText: 'Adjust Quantity (MT)'),
+              ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
             ElevatedButton(
               onPressed: () => Navigator.pop(context),
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F7D3A), foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0F7D3A),
+                foregroundColor: Colors.white,
+              ),
               child: const Text('Send Counter'),
-            )
+            ),
           ],
         );
       },
@@ -142,12 +180,17 @@ class _PriceNegotiationScreenState extends State<PriceNegotiationScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text('Pre-Harvest Forward Contracts (US-52)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        const Text(
+          'Pre-Harvest Forward Contracts (US-52)',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 12),
         Card(
           child: ListTile(
             title: const Text('Contract #FWD-102'),
-            subtitle: const Text('Supplier: Dhading Co-op\nCrop: Maize (50 MT)\nEstimated Harvest: 15 Nov\nAdvance Paid: Rs.150,000'),
+            subtitle: const Text(
+              'Supplier: Dhading Co-op\nCrop: Maize (50 MT)\nEstimated Harvest: 15 Nov\nAdvance Paid: Rs.150,000',
+            ),
             isThreeLine: true,
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () {},
@@ -158,8 +201,11 @@ class _PriceNegotiationScreenState extends State<PriceNegotiationScreen> {
           onPressed: () {},
           icon: const Icon(Icons.handshake),
           label: const Text('Draft New Pre-Harvest Contract'),
-          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0F7D3A), foregroundColor: Colors.white),
-        )
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF0F7D3A),
+            foregroundColor: Colors.white,
+          ),
+        ),
       ],
     );
   }

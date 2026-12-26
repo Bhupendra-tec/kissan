@@ -1,10 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-enum KYCVerificationStatus {
-  unverified,
-  submitted,
-  verified,
-}
+enum KYCVerificationStatus { unverified, submitted, verified }
 
 class FarmerKYCRepository extends ChangeNotifier {
   static final FarmerKYCRepository _instance = FarmerKYCRepository._internal();

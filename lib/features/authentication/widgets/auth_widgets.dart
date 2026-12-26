@@ -1,13 +1,9 @@
-
 import 'package:flutter/material.dart';
 
 class AuthBackground extends StatelessWidget {
   final Widget child;
 
-  const AuthBackground({
-    super.key,
-    required this.child,
-  });
+  const AuthBackground({super.key, required this.child});
 
   @override
   Widget build(BuildContext context) {
@@ -21,10 +17,7 @@ class AuthBackground extends StatelessWidget {
           ),
           SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 22,
-                vertical: 28,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 28),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 520),
@@ -36,10 +29,7 @@ class AuthBackground extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      border: Border.all(
-                        color: Colors.black,
-                        width: 1.2,
-                      ),
+                      border: Border.all(color: Colors.black, width: 1.2),
                       borderRadius: BorderRadius.circular(22),
                     ),
                     child: child,
@@ -76,33 +66,22 @@ class AuthTextField extends StatelessWidget {
       keyboardType: keyboardType,
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(
-          fontSize: 17,
-          color: Color(0xFF444444),
-        ),
+        hintStyle: const TextStyle(fontSize: 17, color: Color(0xFF444444)),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 20,
           vertical: 18,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(
-            color: Color(0xFFD0D7E2),
-          ),
+          borderSide: const BorderSide(color: Color(0xFFD0D7E2)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(
-            color: Color(0xFFD0D7E2),
-            width: 1.4,
-          ),
+          borderSide: const BorderSide(color: Color(0xFFD0D7E2), width: 1.4),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(
-            color: Color(0xFF1596F5),
-            width: 1.6,
-          ),
+          borderSide: const BorderSide(color: Color(0xFF1596F5), width: 1.6),
         ),
       ),
     );
@@ -113,11 +92,7 @@ class GoogleAuthButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
 
-  const GoogleAuthButton({
-    super.key,
-    required this.text,
-    this.onPressed,
-  });
+  const GoogleAuthButton({super.key, required this.text, this.onPressed});
 
   @override
   Widget build(BuildContext context) {
@@ -128,10 +103,7 @@ class GoogleAuthButton extends StatelessWidget {
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           foregroundColor: const Color(0xFF333333),
-          side: const BorderSide(
-            color: Color(0xFF444444),
-            width: 1.2,
-          ),
+          side: const BorderSide(color: Color(0xFF444444), width: 1.2),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),

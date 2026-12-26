@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../authentication/presentation/providers/auth_provider.dart';
 import '../authentication/screens/change_password_screen.dart';
 import '../authentication/screens/auth_wrapper.dart';
@@ -11,10 +12,7 @@ import '../../shared/widgets/dark_profile_components.dart';
 class BuyerProfilePage extends StatefulWidget {
   final UserProfileData? initialProfile;
 
-  const BuyerProfilePage({
-    super.key,
-    this.initialProfile,
-  });
+  const BuyerProfilePage({super.key, this.initialProfile});
 
   @override
   State<BuyerProfilePage> createState() => _BuyerProfilePageState();
@@ -37,11 +35,11 @@ class _BuyerProfilePageState extends State<BuyerProfilePage> {
   @override
   void initState() {
     super.initState();
-    _profile = widget.initialProfile ??
+    _profile =
+        widget.initialProfile ??
         const UserProfileData(
           id: 'buyer_001',
-          avatarUrl:
-              'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80',
+          avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80',
           firstName: 'Srijana',
           lastName: 'Karki',
           role: 'Buyer',
@@ -116,18 +114,45 @@ class _BuyerProfilePageState extends State<BuyerProfilePage> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close, color: DarkProfileTheme.textMuted),
+                      icon: const Icon(
+                        Icons.close,
+                        color: DarkProfileTheme.textMuted,
+                      ),
                       onPressed: () => Navigator.pop(context),
                     ),
                   ],
                 ),
                 const SizedBox(height: 14),
-                _buildEditTextField('First Name', firstNameCtrl, Icons.person_outline),
-                _buildEditTextField('Last Name', lastNameCtrl, Icons.person_outline),
-                _buildEditTextField('Email Address', emailCtrl, Icons.email_outlined),
-                _buildEditTextField('Phone Number', phoneCtrl, Icons.phone_outlined),
-                _buildEditTextField('Delivery Address', addressCtrl, Icons.location_on_outlined),
-                _buildEditTextField('Date of Birth', dobCtrl, Icons.calendar_today_outlined),
+                _buildEditTextField(
+                  'First Name',
+                  firstNameCtrl,
+                  Icons.person_outline,
+                ),
+                _buildEditTextField(
+                  'Last Name',
+                  lastNameCtrl,
+                  Icons.person_outline,
+                ),
+                _buildEditTextField(
+                  'Email Address',
+                  emailCtrl,
+                  Icons.email_outlined,
+                ),
+                _buildEditTextField(
+                  'Phone Number',
+                  phoneCtrl,
+                  Icons.phone_outlined,
+                ),
+                _buildEditTextField(
+                  'Delivery Address',
+                  addressCtrl,
+                  Icons.location_on_outlined,
+                ),
+                _buildEditTextField(
+                  'Date of Birth',
+                  dobCtrl,
+                  Icons.calendar_today_outlined,
+                ),
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
@@ -161,7 +186,10 @@ class _BuyerProfilePageState extends State<BuyerProfilePage> {
                     ),
                     child: const Text(
                       'Save Changes',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
@@ -206,8 +234,16 @@ class _BuyerProfilePageState extends State<BuyerProfilePage> {
                 ),
               ),
               const SizedBox(height: 16),
-              _buildEditTextField('Preferred Products', productsCtrl, Icons.shopping_basket_outlined),
-              _buildEditTextField('Buying Radius', radiusCtrl, Icons.near_me_outlined),
+              _buildEditTextField(
+                'Preferred Products',
+                productsCtrl,
+                Icons.shopping_basket_outlined,
+              ),
+              _buildEditTextField(
+                'Buying Radius',
+                radiusCtrl,
+                Icons.near_me_outlined,
+              ),
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
@@ -268,7 +304,10 @@ class _BuyerProfilePageState extends State<BuyerProfilePage> {
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: DarkProfileTheme.primaryGreen),
           ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 12,
+          ),
         ),
       ),
     );
@@ -276,7 +315,8 @@ class _BuyerProfilePageState extends State<BuyerProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    final locationString = '${_profile.province} / ${_profile.district} / ${_profile.municipality}';
+    final locationString =
+        '${_profile.province} / ${_profile.district} / ${_profile.municipality}';
 
     return Scaffold(
       backgroundColor: DarkProfileTheme.bgDark,
@@ -295,7 +335,9 @@ class _BuyerProfilePageState extends State<BuyerProfilePage> {
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: DarkProfileTheme.primaryGreen.withValues(alpha: 0.2),
+                          color: DarkProfileTheme.primaryGreen.withValues(
+                            alpha: 0.2,
+                          ),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -355,7 +397,10 @@ class _BuyerProfilePageState extends State<BuyerProfilePage> {
                         onPressed: () {
                           Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (context) => const ChangePasswordScreen()),
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  const ChangePasswordScreen(),
+                            ),
                           );
                         },
                         icon: const Icon(
@@ -366,15 +411,20 @@ class _BuyerProfilePageState extends State<BuyerProfilePage> {
                       ),
                       IconButton(
                         onPressed: () async {
-                           final auth = Provider.of<AuthProvider>(context, listen: false);
-                           await auth.logout();
-                           if (context.mounted) {
-                             Navigator.pushAndRemoveUntil(
-                               context,
-                               MaterialPageRoute(builder: (_) => const AuthWrapper()),
-                               (route) => false,
-                             );
-                           }
+                          final auth = Provider.of<AuthProvider>(
+                            context,
+                            listen: false,
+                          );
+                          await auth.logout();
+                          if (context.mounted) {
+                            Navigator.pushAndRemoveUntil(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const AuthWrapper(),
+                              ),
+                              (route) => false,
+                            );
+                          }
                         },
                         icon: const Icon(
                           Icons.logout,
@@ -547,7 +597,11 @@ class _BuyerProfilePageState extends State<BuyerProfilePage> {
                 onTap: _openEditPreferencesSheet,
                 child: Row(
                   children: const [
-                    Icon(Icons.edit, size: 14, color: DarkProfileTheme.textWhite),
+                    Icon(
+                      Icons.edit,
+                      size: 14,
+                      color: DarkProfileTheme.textWhite,
+                    ),
                     SizedBox(width: 4),
                     Text(
                       'Edit',
@@ -601,7 +655,9 @@ class _BuyerProfilePageState extends State<BuyerProfilePage> {
                           Container(
                             padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
-                              color: DarkProfileTheme.primaryGreen.withValues(alpha: 0.15),
+                              color: DarkProfileTheme.primaryGreen.withValues(
+                                alpha: 0.15,
+                              ),
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
@@ -615,7 +671,8 @@ class _BuyerProfilePageState extends State<BuyerProfilePage> {
                             child: Switch(
                               value: _productAlertsEnabled,
                               activeColor: DarkProfileTheme.primaryGreen,
-                              activeTrackColor: DarkProfileTheme.primaryGreen.withValues(alpha: 0.4),
+                              activeTrackColor: DarkProfileTheme.primaryGreen
+                                  .withValues(alpha: 0.4),
                               inactiveThumbColor: DarkProfileTheme.textMuted,
                               inactiveTrackColor: DarkProfileTheme.cardBorder,
                               onChanged: (val) {
@@ -721,7 +778,9 @@ class _BuyerProfilePageState extends State<BuyerProfilePage> {
               InkWell(
                 onTap: () {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Navigating to full activity view...')),
+                    const SnackBar(
+                      content: Text('Navigating to full activity view...'),
+                    ),
                   );
                 },
                 child: Row(
@@ -735,7 +794,11 @@ class _BuyerProfilePageState extends State<BuyerProfilePage> {
                       ),
                     ),
                     SizedBox(width: 4),
-                    Icon(Icons.arrow_forward, size: 14, color: DarkProfileTheme.textMuted),
+                    Icon(
+                      Icons.arrow_forward,
+                      size: 14,
+                      color: DarkProfileTheme.textMuted,
+                    ),
                   ],
                 ),
               ),

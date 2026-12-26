@@ -2,10 +2,10 @@
 class UserProfileData {
   final String id;
   final String? avatarPath; // Local file path from ImagePicker
-  final String? avatarUrl;  // Remote URL fallback
+  final String? avatarUrl; // Remote URL fallback
   final String firstName;
   final String lastName;
-  final String role;        // e.g. "Farmer", "Wholesaler", "Buyer"
+  final String role; // e.g. "Farmer", "Wholesaler", "Buyer"
   final String email;
   final String phone;
   final String gender;
@@ -52,8 +52,7 @@ class UserProfileData {
   factory UserProfileData.initialSample() {
     return const UserProfileData(
       id: 'usr_001',
-      avatarUrl:
-          'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80',
+      avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80',
       firstName: 'Ram Bahadur',
       lastName: 'Thapa',
       role: 'Farmer',

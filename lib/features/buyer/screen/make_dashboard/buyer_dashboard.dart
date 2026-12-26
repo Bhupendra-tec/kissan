@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kissan/features/kyc/shared/screens/universal_kyc_screen.dart';
 import 'package:kissan/features/kyc/shared/widgets/kyc_dialog.dart';
+
 import 'buyer_kyc_repository.dart';
 
 class BuyerDashboard extends StatefulWidget {
@@ -19,7 +20,8 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
     _kycRepo.addListener(_onKycChanged);
 
     // Show KYC popup on initial load if unverified and not shown yet
-    if (_kycRepo.status == KYCVerificationStatus.unverified && !_kycRepo.hasShownInitialPopup) {
+    if (_kycRepo.status == KYCVerificationStatus.unverified &&
+        !_kycRepo.hasShownInitialPopup) {
       _kycRepo.markPopupShown();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _showKYCPopup();
@@ -58,9 +60,7 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
   Future<void> _openKYCScreen() async {
     final result = await Navigator.push<KYCVerificationStatus?>(
       context,
-      MaterialPageRoute(
-        builder: (context) => const UniversalKycScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const UniversalKycScreen()),
     );
 
     if (!mounted) return;
@@ -70,7 +70,9 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
       if (result == KYCVerificationStatus.submitted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Buyer KYC verification request submitted. Waiting for admin approval.'),
+            content: Text(
+              'Buyer KYC verification request submitted. Waiting for admin approval.',
+            ),
             backgroundColor: Color(0xFFD97706),
             duration: Duration(seconds: 4),
           ),
@@ -84,7 +86,9 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: Row(
             children: [
               const Icon(Icons.lock_outline, color: Colors.orange, size: 24),
@@ -155,9 +159,15 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    _buildStateChip('Unverified', KYCVerificationStatus.unverified),
+                    _buildStateChip(
+                      'Unverified',
+                      KYCVerificationStatus.unverified,
+                    ),
                     const SizedBox(width: 6),
-                    _buildStateChip('Submitted', KYCVerificationStatus.submitted),
+                    _buildStateChip(
+                      'Submitted',
+                      KYCVerificationStatus.submitted,
+                    ),
                     const SizedBox(width: 6),
                     _buildStateChip('Verified', KYCVerificationStatus.verified),
                   ],
@@ -220,7 +230,10 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                               children: [
                                 IconButton(
                                   onPressed: () {},
-                                  icon: const Icon(Icons.notifications_outlined, color: Color(0xFF1E293B)),
+                                  icon: const Icon(
+                                    Icons.notifications_outlined,
+                                    color: Color(0xFF1E293B),
+                                  ),
                                 ),
                                 Positioned(
                                   right: 12,
@@ -283,7 +296,11 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.hourglass_top, color: Color(0xFFB45309), size: 22),
+                            const Icon(
+                              Icons.hourglass_top,
+                              color: Color(0xFFB45309),
+                              size: 22,
+                            ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Column(
@@ -300,7 +317,10 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                                   SizedBox(height: 2),
                                   Text(
                                     'Your buyer KYC verification request has been submitted and is waiting for administrator approval.',
-                                    style: TextStyle(color: Color(0xFF78350F), fontSize: 11),
+                                    style: TextStyle(
+                                      color: Color(0xFF78350F),
+                                      fontSize: 11,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -319,7 +339,11 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.error_outline, color: Color(0xFFDC2626), size: 22),
+                            const Icon(
+                              Icons.error_outline,
+                              color: Color(0xFFDC2626),
+                              size: 22,
+                            ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Column(
@@ -336,7 +360,10 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                                   const SizedBox(height: 2),
                                   const Text(
                                     'Complete KYC to unlock wholesale procurement and escrow limits.',
-                                    style: TextStyle(color: Color(0xFF991B1B), fontSize: 11),
+                                    style: TextStyle(
+                                      color: Color(0xFF991B1B),
+                                      fontSize: 11,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -346,11 +373,17 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                               style: TextButton.styleFrom(
                                 backgroundColor: const Color(0xFFDC2626),
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
                                 minimumSize: Size.zero,
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
-                              child: const Text('Verify', style: TextStyle(fontSize: 11)),
+                              child: const Text(
+                                'Verify',
+                                style: TextStyle(fontSize: 11),
+                              ),
                             ),
                           ],
                         ),
@@ -371,14 +404,21 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFE8F5E9),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Row(
                             children: const [
-                              Icon(Icons.location_on, size: 14, color: Color(0xFF0F7D3A)),
+                              Icon(
+                                Icons.location_on,
+                                size: 14,
+                                color: Color(0xFF0F7D3A),
+                              ),
                               SizedBox(width: 4),
                               Text(
                                 'Kathmandu, Nepal',
@@ -457,31 +497,57 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Row(
                                   children: const [
-                                    Icon(Icons.water_drop, size: 12, color: Colors.blue),
+                                    Icon(
+                                      Icons.water_drop,
+                                      size: 12,
+                                      color: Colors.blue,
+                                    ),
                                     SizedBox(width: 4),
-                                    Text('HUM 62%', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                                    Text(
+                                      'HUM 62%',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
                               const SizedBox(height: 6),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Row(
                                   children: const [
-                                    Icon(Icons.umbrella, size: 12, color: Colors.blueAccent),
+                                    Icon(
+                                      Icons.umbrella,
+                                      size: 12,
+                                      color: Colors.blueAccent,
+                                    ),
                                     SizedBox(width: 4),
-                                    Text('RAIN 10%', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                                    Text(
+                                      'RAIN 10%',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -540,9 +606,12 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                           iconBg: const Color(0xFFEFF6FF),
                           iconColor: const Color(0xFF2563EB),
                           title: 'Buy Produce',
-                          subtitle: isVerified ? 'Purchase fresh produce' : 'Locked (KYC Required)',
+                          subtitle: isVerified
+                              ? 'Purchase fresh produce'
+                              : 'Locked (KYC Required)',
                           isRestricted: !isVerified,
-                          onTap: () => _onFeatureTap('Buy Produce', !isVerified),
+                          onTap: () =>
+                              _onFeatureTap('Buy Produce', !isVerified),
                         ),
                         _buildQuickActionCard(
                           icon: Icons.handshake_outlined,
@@ -583,14 +652,21 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                             ),
                             const SizedBox(width: 8),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFE2E8F0),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: const Text(
                                 'Active Orders: 1',
-                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF475569)),
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF475569),
+                                ),
                               ),
                             ),
                           ],
@@ -623,7 +699,11 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                               width: 60,
                               height: 60,
                               color: Colors.red.shade100,
-                              child: const Icon(Icons.apple, color: Colors.red, size: 36),
+                              child: const Icon(
+                                Icons.apple,
+                                color: Colors.red,
+                                size: 36,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -632,15 +712,24 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     const Text(
                                       'Fresh Apples',
-                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF1E293B)),
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                        color: Color(0xFF1E293B),
+                                      ),
                                     ),
                                     const Text(
                                       'NPR 1,250',
-                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF1E293B)),
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                        color: Color(0xFF1E293B),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -648,38 +737,67 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                                 Row(
                                   children: [
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
                                       decoration: BoxDecoration(
                                         color: const Color(0xFFE8F5E9),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: const Text(
                                         '• In Progress',
-                                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF2E7D32)),
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF2E7D32),
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
                                 const SizedBox(height: 6),
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     const Text(
                                       'Order #KIS00124 • Placed on Nov 15',
-                                      style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: Color(0xFF64748B),
+                                      ),
                                     ),
                                     ElevatedButton(
                                       onPressed: () {},
                                       style: ElevatedButton.styleFrom(
-                                        backgroundColor: const Color(0xFFE8F5E9),
-                                        foregroundColor: const Color(0xFF0F7D3A),
+                                        backgroundColor: const Color(
+                                          0xFFE8F5E9,
+                                        ),
+                                        foregroundColor: const Color(
+                                          0xFF0F7D3A,
+                                        ),
                                         elevation: 0,
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
                                         minimumSize: Size.zero,
-                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                        ),
                                       ),
-                                      child: const Text('Track Order', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                      child: const Text(
+                                        'Track Order',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -778,7 +896,11 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                               color: Colors.amber,
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Icon(Icons.lightbulb, color: Colors.white, size: 20),
+                            child: const Icon(
+                              Icons.lightbulb,
+                              color: Colors.white,
+                              size: 20,
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -786,7 +908,8 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: const [
                                     Text(
                                       'Buyer Tip',
@@ -839,7 +962,9 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
         if (targetStatus == KYCVerificationStatus.verified) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('KYC filled successfully. Your buyer account is now verified!'),
+              content: Text(
+                'KYC filled successfully. Your buyer account is now verified!',
+              ),
               backgroundColor: Color(0xFF10B981),
               duration: Duration(seconds: 4),
             ),
@@ -881,7 +1006,9 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isRestricted ? Colors.orange.withValues(alpha: 0.5) : const Color(0xFFE2E8F0),
+            color: isRestricted
+                ? Colors.orange.withValues(alpha: 0.5)
+                : const Color(0xFFE2E8F0),
             width: isRestricted ? 1.5 : 1,
           ),
         ),
@@ -918,7 +1045,9 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
               subtitle,
               style: TextStyle(
                 fontSize: 10,
-                color: isRestricted ? Colors.orange.shade800 : const Color(0xFF64748B),
+                color: isRestricted
+                    ? Colors.orange.shade800
+                    : const Color(0xFF64748B),
                 fontWeight: isRestricted ? FontWeight.bold : FontWeight.normal,
               ),
               maxLines: 1,
@@ -990,7 +1119,9 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: isPositive ? const Color(0xFFE8F5E9) : const Color(0xFFFEE2E2),
+                  color: isPositive
+                      ? const Color(0xFFE8F5E9)
+                      : const Color(0xFFFEE2E2),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -998,7 +1129,9 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
-                    color: isPositive ? const Color(0xFF2E7D32) : const Color(0xFFDC2626),
+                    color: isPositive
+                        ? const Color(0xFF2E7D32)
+                        : const Color(0xFFDC2626),
                   ),
                 ),
               ),

@@ -50,10 +50,13 @@ class FarmerProfileModel {
 
   String get fullName => '$firstName $lastName'.trim();
 
-  factory FarmerProfileModel.fromMap(Map<String, dynamic> map, String documentId) {
+  factory FarmerProfileModel.fromMap(
+    Map<String, dynamic> map,
+    String documentId,
+  ) {
     String fName = map['firstName'] ?? '';
     String lName = map['lastName'] ?? '';
-    
+
     if (fName.isEmpty && lName.isEmpty) {
       final full = map['fullName'] ?? map['name'] ?? '';
       final parts = full.toString().trim().split(' ');

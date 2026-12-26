@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+
 import 'login_screen.dart';
 import 'signup_screen.dart';
 import '../widgets/welcome_button.dart';
@@ -20,10 +20,7 @@ class WelcomeScreen extends StatelessWidget {
 
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 24,
-                vertical: 16,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
               child: Column(
                 children: [
                   Align(
@@ -70,7 +67,6 @@ class WelcomeScreen extends StatelessWidget {
 
                   const SizedBox(height: 8),
 
-
                   const Spacer(),
 
                   WelcomeButton(
@@ -78,9 +74,7 @@ class WelcomeScreen extends StatelessWidget {
                     onPressed: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(
-                          builder: (_) => const SignupScreen(),
-                        ),
+                        MaterialPageRoute(builder: (_) => const SignupScreen()),
                       );
                     },
                   ),
@@ -95,4 +89,3 @@ class WelcomeScreen extends StatelessWidget {
     );
   }
 }
-

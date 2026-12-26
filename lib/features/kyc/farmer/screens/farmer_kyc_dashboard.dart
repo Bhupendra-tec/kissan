@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../shared/theme/kyc_theme.dart';
 import '../../shared/widgets/kyc_account_info.dart';
 import '../../shared/widgets/kyc_alert_banner.dart';
@@ -91,7 +92,9 @@ class _FarmerKYCDashboardState extends State<FarmerKYCDashboard> {
     if (newStatus == KYCVerificationStatus.verified) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('KYC filled successfully. Your account is now verified!'),
+          content: Text(
+            'KYC filled successfully. Your account is now verified!',
+          ),
           backgroundColor: Color(0xFF10B981),
           duration: Duration(seconds: 4),
         ),
@@ -121,11 +124,20 @@ class _FarmerKYCDashboardState extends State<FarmerKYCDashboard> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  _buildStateChoiceChip('Unverified', KYCVerificationStatus.unverified),
+                  _buildStateChoiceChip(
+                    'Unverified',
+                    KYCVerificationStatus.unverified,
+                  ),
                   const SizedBox(width: 6),
-                  _buildStateChoiceChip('Submitted', KYCVerificationStatus.submitted),
+                  _buildStateChoiceChip(
+                    'Submitted',
+                    KYCVerificationStatus.submitted,
+                  ),
                   const SizedBox(width: 6),
-                  _buildStateChoiceChip('Verified', KYCVerificationStatus.verified),
+                  _buildStateChoiceChip(
+                    'Verified',
+                    KYCVerificationStatus.verified,
+                  ),
                 ],
               ),
             ),
@@ -236,7 +248,10 @@ class _FarmerKYCDashboardState extends State<FarmerKYCDashboard> {
             if (_status == KYCVerificationStatus.verified)
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 12,
+                  horizontal: 16,
+                ),
                 color: const Color(0xFF4CAF50),
                 child: const Text(
                   'KYC filled successfully. Your account is now verified!',
@@ -254,7 +269,10 @@ class _FarmerKYCDashboardState extends State<FarmerKYCDashboard> {
     );
   }
 
-  Widget _buildStateChoiceChip(String label, KYCVerificationStatus targetStatus) {
+  Widget _buildStateChoiceChip(
+    String label,
+    KYCVerificationStatus targetStatus,
+  ) {
     final isSelected = _status == targetStatus;
     return GestureDetector(
       onTap: () => _toggleTestStatus(targetStatus),

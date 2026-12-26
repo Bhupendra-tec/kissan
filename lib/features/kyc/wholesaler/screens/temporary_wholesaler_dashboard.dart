@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../shared/theme/kyc_theme.dart';
 import '../../shared/widgets/kyc_account_info.dart';
 import '../../shared/widgets/kyc_alert_banner.dart';
@@ -65,9 +66,7 @@ class _TemporaryWholesalerDashboardState
   Future<void> _openWholesalerKYCScreen() async {
     final result = await Navigator.push<KYCVerificationStatus?>(
       context,
-      MaterialPageRoute(
-        builder: (context) => const WholesalerKYCScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const WholesalerKYCScreen()),
     );
 
     if (result != null) {
@@ -87,7 +86,9 @@ class _TemporaryWholesalerDashboardState
     if (newStatus == KYCVerificationStatus.verified) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Wholesaler KYC Verified! Full procurement & escrow unlocked.'),
+          content: Text(
+            'Wholesaler KYC Verified! Full procurement & escrow unlocked.',
+          ),
           backgroundColor: Color(0xFF10B981),
         ),
       );
@@ -116,11 +117,20 @@ class _TemporaryWholesalerDashboardState
                     ),
                   ),
                   const SizedBox(width: 8),
-                  _buildStateChoiceChip('Unverified', KYCVerificationStatus.unverified),
+                  _buildStateChoiceChip(
+                    'Unverified',
+                    KYCVerificationStatus.unverified,
+                  ),
                   const SizedBox(width: 6),
-                  _buildStateChoiceChip('Submitted', KYCVerificationStatus.submitted),
+                  _buildStateChoiceChip(
+                    'Submitted',
+                    KYCVerificationStatus.submitted,
+                  ),
                   const SizedBox(width: 6),
-                  _buildStateChoiceChip('Verified', KYCVerificationStatus.verified),
+                  _buildStateChoiceChip(
+                    'Verified',
+                    KYCVerificationStatus.verified,
+                  ),
                 ],
               ),
             ),
@@ -218,7 +228,10 @@ class _TemporaryWholesalerDashboardState
     );
   }
 
-  Widget _buildStateChoiceChip(String label, KYCVerificationStatus targetStatus) {
+  Widget _buildStateChoiceChip(
+    String label,
+    KYCVerificationStatus targetStatus,
+  ) {
     final isSelected = _status == targetStatus;
     return GestureDetector(
       onTap: () => _toggleTestStatus(targetStatus),

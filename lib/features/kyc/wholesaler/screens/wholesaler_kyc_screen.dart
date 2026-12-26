@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../shared/theme/kyc_theme.dart';
 import '../../shared/widgets/kyc_button.dart';
 import '../../shared/widgets/kyc_dropdown.dart';
@@ -29,13 +30,16 @@ class _WholesalerKYCScreenState extends State<WholesalerKYCScreen> {
   late TextEditingController _locationCtrl;
   late TextEditingController _intakeCtrl;
 
-  String _selectedLicenseCategory = WholesalerKYCConstants.mandiLicenseCategories[0];
+  String _selectedLicenseCategory =
+      WholesalerKYCConstants.mandiLicenseCategories[0];
 
   @override
   void initState() {
     super.initState();
     _phoneCtrl = TextEditingController(text: widget.initialPhone);
-    _companyCtrl = TextEditingController(text: 'Subedi Agro Commodities Pvt. Ltd.');
+    _companyCtrl = TextEditingController(
+      text: 'Subedi Agro Commodities Pvt. Ltd.',
+    );
     _regCtrl = TextEditingController(text: 'Reg #KTM-89421');
     _panCtrl = TextEditingController(text: '601928374');
     _licenseNoCtrl = TextEditingController(text: 'KL-409');
@@ -58,7 +62,9 @@ class _WholesalerKYCScreenState extends State<WholesalerKYCScreen> {
   void _handleSubmit() {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Wholesaler KYC submitted for verification. Under review.'),
+        content: Text(
+          'Wholesaler KYC submitted for verification. Under review.',
+        ),
         backgroundColor: Color(0xFFD97706),
         duration: Duration(seconds: 3),
       ),
@@ -75,10 +81,17 @@ class _WholesalerKYCScreenState extends State<WholesalerKYCScreen> {
           children: [
             // Top Blue Curved Header Banner
             Container(
-              padding: const EdgeInsets.only(left: 12, right: 16, top: 12, bottom: 20),
+              padding: const EdgeInsets.only(
+                left: 12,
+                right: 16,
+                top: 12,
+                bottom: 20,
+              ),
               decoration: const BoxDecoration(
                 color: KYCDashboardTheme.primaryBlue,
-                borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(24),
+                ),
               ),
               child: Row(
                 children: [
@@ -102,10 +115,7 @@ class _WholesalerKYCScreenState extends State<WholesalerKYCScreen> {
                         SizedBox(height: 2),
                         Text(
                           'Complete business profile & Mandi credentials',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.white70,
-                          ),
+                          style: TextStyle(fontSize: 12, color: Colors.white70),
                         ),
                       ],
                     ),
@@ -192,12 +202,14 @@ class _WholesalerKYCScreenState extends State<WholesalerKYCScreen> {
                         label: 'Mandi License Category',
                         icon: Icons.storefront_outlined,
                         selectedValue: _selectedLicenseCategory,
-                        items: WholesalerKYCConstants.mandiLicenseCategories.map((cat) {
-                          return DropdownMenuItem<String>(
-                            value: cat,
-                            child: Text(cat),
-                          );
-                        }).toList(),
+                        items: WholesalerKYCConstants.mandiLicenseCategories
+                            .map((cat) {
+                              return DropdownMenuItem<String>(
+                                value: cat,
+                                child: Text(cat),
+                              );
+                            })
+                            .toList(),
                         onChanged: (val) {
                           if (val != null) {
                             setState(() => _selectedLicenseCategory = val);

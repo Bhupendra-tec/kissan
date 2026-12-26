@@ -4,11 +4,14 @@
 // provides a ProfileConfig (data + colors). The layout is written once here.
 
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../authentication/presentation/providers/auth_provider.dart';
 import '../authentication/screens/change_password_screen.dart';
 import '../authentication/screens/auth_wrapper.dart';
+
 import 'package:image_picker/image_picker.dart';
 
 // ============================================================ config models
@@ -233,7 +236,11 @@ class _ProfileTemplateState extends State<ProfileTemplate> {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [c.dark, c.primary], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        gradient: LinearGradient(
+          colors: [c.dark, c.primary],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       child: Column(
@@ -241,18 +248,39 @@ class _ProfileTemplateState extends State<ProfileTemplate> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Profile', style: TextStyle(color: Colors.white70, fontSize: 16)),
+              const Text(
+                'Profile',
+                style: TextStyle(color: Colors.white70, fontSize: 16),
+              ),
               InkWell(
                 onTap: () => setState(() => _active = !_active),
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
-                  child: Row(children: [
-                    Icon(Icons.circle, size: 10, color: _active ? Colors.lightGreenAccent : Colors.grey),
-                    const SizedBox(width: 6),
-                    Text(_active ? c.onLabel : c.offLabel, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                  ]),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.circle,
+                        size: 10,
+                        color: _active ? Colors.lightGreenAccent : Colors.grey,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        _active ? c.onLabel : c.offLabel,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -260,11 +288,27 @@ class _ProfileTemplateState extends State<ProfileTemplate> {
           const SizedBox(height: 16),
           _avatar(c),
           const SizedBox(height: 12),
-          Text(c.name, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
-          Text(c.nameLocal, style: const TextStyle(color: Colors.white70, fontSize: 15)),
+          Text(
+            c.name,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Text(
+            c.nameLocal,
+            style: const TextStyle(color: Colors.white70, fontSize: 15),
+          ),
           const SizedBox(height: 6),
-          Text(c.titleLocal, style: const TextStyle(color: Colors.white, fontSize: 14)),
-          Text(c.title, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+          Text(
+            c.titleLocal,
+            style: const TextStyle(color: Colors.white, fontSize: 14),
+          ),
+          Text(
+            c.title,
+            style: const TextStyle(color: Colors.white70, fontSize: 12),
+          ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -299,7 +343,14 @@ class _ProfileTemplateState extends State<ProfileTemplate> {
               backgroundColor: c.tint,
               backgroundImage: _photo != null ? MemoryImage(_photo!) : null,
               child: _photo == null
-                  ? Text(c.initials, style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: c.dark))
+                  ? Text(
+                      c.initials,
+                      style: TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.bold,
+                        color: c.dark,
+                      ),
+                    )
                   : null,
             ),
           ),
@@ -314,12 +365,19 @@ class _ProfileTemplateState extends State<ProfileTemplate> {
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white, width: 2),
               ),
-              child: const Icon(Icons.camera_alt, size: 16, color: Colors.white),
+              child: const Icon(
+                Icons.camera_alt,
+                size: 16,
+                color: Colors.white,
+              ),
             ),
           ),
           Container(
             padding: const EdgeInsets.all(3),
-            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
             child: Icon(Icons.verified, color: c.verifiedColor, size: 22),
           ),
         ],
@@ -349,14 +407,18 @@ class _ProfileTemplateState extends State<ProfileTemplate> {
   Widget _stats(ProfileConfig c) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: LayoutBuilder(builder: (context, box) {
-        final w = (box.maxWidth - 12) / 2;
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [for (final s in c.stats) SizedBox(width: w, child: _StatTile(s))],
-        );
-      }),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final w = (box.maxWidth - 12) / 2;
+          return Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final s in c.stats) SizedBox(width: w, child: _StatTile(s)),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -367,18 +429,26 @@ class _ProfileTemplateState extends State<ProfileTemplate> {
       child: s.title == null
           ? s.child
           : Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(s.title!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
-              if (s.trailing != null) s.trailing!,
-            ],
-          ),
-          const SizedBox(height: 10),
-          s.child,
-        ],
-      ),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        s.title!,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    if (s.trailing != null) s.trailing!,
+                  ],
+                ),
+                const SizedBox(height: 10),
+                s.child,
+              ],
+            ),
     );
   }
 
@@ -397,7 +467,9 @@ class _ProfileTemplateState extends State<ProfileTemplate> {
       ListTile(
         leading: Icon(Icons.language, color: c.primary),
         title: const Text('एपको भाषा (App Language)'),
-        subtitle: Text(_nepali ? 'नेपाली / English (द्विभाषी सक्रिय)' : 'English'),
+        subtitle: Text(
+          _nepali ? 'नेपाली / English (द्विभाषी सक्रिय)' : 'English',
+        ),
         trailing: SegmentedButton<bool>(
           showSelectedIcon: false,
           segments: const [
@@ -414,13 +486,18 @@ class _ProfileTemplateState extends State<ProfileTemplate> {
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const ChangePasswordScreen()),
+            MaterialPageRoute(
+              builder: (context) => const ChangePasswordScreen(),
+            ),
           );
         },
       ),
       ListTile(
         leading: const Icon(Icons.logout, color: Colors.red),
-        title: const Text('खाताबाट बाहिरिनुहोस् (Log Out)', style: TextStyle(color: Colors.red)),
+        title: const Text(
+          'खाताबाट बाहिरिनुहोस् (Log Out)',
+          style: TextStyle(color: Colors.red),
+        ),
         onTap: () async {
           final auth = Provider.of<AuthProvider>(context, listen: false);
           final nav = Navigator.of(context);
@@ -468,11 +545,14 @@ class _HeaderBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Colors.white24),
       ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 14, color: Colors.white),
-        const SizedBox(width: 4),
-        Text(text, style: const TextStyle(color: Colors.white, fontSize: 11)),
-      ]),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: Colors.white),
+          const SizedBox(width: 4),
+          Text(text, style: const TextStyle(color: Colors.white, fontSize: 11)),
+        ],
+      ),
     );
   }
 }
@@ -484,16 +564,30 @@ class _StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      child: Row(children: [
-        Icon(d.icon, color: d.color, size: 28),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(d.value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-            Text(d.label, style: const TextStyle(fontSize: 11, color: Colors.black54)),
-          ]),
-        ),
-      ]),
+      child: Row(
+        children: [
+          Icon(d.icon, color: d.color, size: 28),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  d.value,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
+                ),
+                Text(
+                  d.label,
+                  style: const TextStyle(fontSize: 11, color: Colors.black54),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -505,7 +599,11 @@ class _StatTile extends StatelessWidget {
 class AppCard extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
-  const AppCard({super.key, required this.child, this.padding = const EdgeInsets.all(14)});
+  const AppCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(14),
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -515,7 +613,13 @@ class AppCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8, offset: const Offset(0, 2))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: child,
     );
@@ -532,8 +636,18 @@ class Pill extends StatelessWidget {
     final c = ProfileColors.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(12)),
-      child: Text(text, style: TextStyle(color: c.dark, fontSize: 12, fontWeight: FontWeight.w600)),
+      decoration: BoxDecoration(
+        color: c.tint,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: c.dark,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }
@@ -549,16 +663,35 @@ class InfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, color: iconColor ?? ProfileColors.of(context).primary, size: 20),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-            Text(sub, style: const TextStyle(color: Colors.black54, fontSize: 12)),
-          ]),
-        ),
-      ]),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            icon,
+            color: iconColor ?? ProfileColors.of(context).primary,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
+                Text(
+                  sub,
+                  style: const TextStyle(color: Colors.black54, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -578,8 +711,17 @@ class IconListCard extends StatelessWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
-              leading: CircleAvatar(backgroundColor: c.tint, child: Icon(e.$1, color: c.primary)),
-              title: Text(e.$2, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+              leading: CircleAvatar(
+                backgroundColor: c.tint,
+                child: Icon(e.$1, color: c.primary),
+              ),
+              title: Text(
+                e.$2,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+              ),
               subtitle: Text(e.$3),
             ),
         ],
@@ -592,7 +734,14 @@ class IconListCard extends StatelessWidget {
 class FeeTile extends StatelessWidget {
   final IconData icon;
   final String title, sub, price, unit;
-  const FeeTile(this.icon, this.title, this.sub, this.price, this.unit, {super.key});
+  const FeeTile(
+    this.icon,
+    this.title,
+    this.sub,
+    this.price,
+    this.unit, {
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -600,21 +749,51 @@ class FeeTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: AppCard(
-        child: Row(children: [
-          CircleAvatar(backgroundColor: c.tint, child: Icon(icon, color: c.primary)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-              Text(sub, style: const TextStyle(color: Colors.black54, fontSize: 12)),
-            ]),
-          ),
-          const SizedBox(width: 8),
-          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(price, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: c.dark)),
-            Text(unit, style: const TextStyle(fontSize: 11, color: Colors.black54)),
-          ]),
-        ]),
+        child: Row(
+          children: [
+            CircleAvatar(
+              backgroundColor: c.tint,
+              child: Icon(icon, color: c.primary),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+                  Text(
+                    sub,
+                    style: const TextStyle(color: Colors.black54, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  price,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: c.dark,
+                  ),
+                ),
+                Text(
+                  unit,
+                  style: const TextStyle(fontSize: 11, color: Colors.black54),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -632,21 +811,48 @@ class DocTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: AppCard(
-        child: Row(children: [
-          CircleAvatar(backgroundColor: c.tint, child: Icon(Icons.description_outlined, color: c.primary)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-              Text(sub, style: const TextStyle(color: Colors.black54, fontSize: 12)),
-            ]),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-            child: Text(status, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
-          ),
-        ]),
+        child: Row(
+          children: [
+            CircleAvatar(
+              backgroundColor: c.tint,
+              child: Icon(Icons.description_outlined, color: c.primary),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+                  Text(
+                    sub,
+                    style: const TextStyle(color: Colors.black54, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                status,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -663,17 +869,30 @@ class EduTile extends StatelessWidget {
     final c = ProfileColors.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(Icons.school_outlined, color: c.primary, size: 20),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-            Text(sub, style: const TextStyle(color: Colors.black54, fontSize: 12)),
-            if (note != null) Text(note!, style: TextStyle(color: c.primary, fontSize: 12)),
-          ]),
-        ),
-      ]),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.school_outlined, color: c.primary, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  sub,
+                  style: const TextStyle(color: Colors.black54, fontSize: 12),
+                ),
+                if (note != null)
+                  Text(note!, style: TextStyle(color: c.primary, fontSize: 12)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -689,26 +908,52 @@ class ReviewCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: AppCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: c.tint,
-              child: Text(name.characters.first, style: TextStyle(color: c.dark, fontWeight: FontWeight.bold)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: c.tint,
+                  child: Text(
+                    name.characters.first,
+                    style: TextStyle(
+                      color: c.dark,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      Text(
+                        org,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.black54,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.star_rounded, color: Colors.amber, size: 18),
+                const Text(
+                  ' 5.0',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ],
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                Text(org, style: const TextStyle(fontSize: 12, color: Colors.black54)),
-              ]),
-            ),
-            const Icon(Icons.star_rounded, color: Colors.amber, size: 18),
-            const Text(' 5.0', style: TextStyle(fontWeight: FontWeight.bold)),
-          ]),
-          const SizedBox(height: 10),
-          Text('“$text”', style: const TextStyle(height: 1.4)),
-        ]),
+            const SizedBox(height: 10),
+            Text('“$text”', style: const TextStyle(height: 1.4)),
+          ],
+        ),
       ),
     );
   }
@@ -735,42 +980,81 @@ class EarningsCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFF263238), Color(0xFF37474F)]),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF263238), Color(0xFF37474F)],
+        ),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [
-            const Icon(Icons.lock_outline, color: Colors.white54, size: 16),
-            const SizedBox(width: 6),
-            Text(header, style: const TextStyle(color: Colors.white70, fontSize: 12)),
-          ]),
-          const SizedBox(height: 10),
-          const Text('निकासी योग्य ब्यालेन्स (Withdrawable)', style: TextStyle(color: Colors.white70)),
-          Text(balance, style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 4),
-          Text(note, style: const TextStyle(color: Colors.white60, fontSize: 12)),
-          const SizedBox(height: 12),
-          Row(children: [
-            const Icon(Icons.account_balance, color: Colors.white70, size: 18),
-            const SizedBox(width: 8),
-            Expanded(child: Text(bank, style: const TextStyle(color: Colors.white, fontSize: 13))),
-          ]),
-          const SizedBox(height: 14),
-          Row(children: [
-            Expanded(
-              child: FilledButton(
-                onPressed: onWithdraw ?? () {},
-                style: FilledButton.styleFrom(backgroundColor: Colors.lightGreenAccent, foregroundColor: Colors.black),
-                child: const Text('निकाल्नुहोस्'),
+          Row(
+            children: [
+              const Icon(Icons.lock_outline, color: Colors.white54, size: 16),
+              const SizedBox(width: 6),
+              Text(
+                header,
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
               ),
-            ),
-            for (final l in links) ...[
-              const SizedBox(width: 8),
-              TextButton(onPressed: () {}, child: Text(l, style: const TextStyle(color: Colors.white))),
             ],
-          ]),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'निकासी योग्य ब्यालेन्स (Withdrawable)',
+            style: TextStyle(color: Colors.white70),
+          ),
+          Text(
+            balance,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 30,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            note,
+            style: const TextStyle(color: Colors.white60, fontSize: 12),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const Icon(
+                Icons.account_balance,
+                color: Colors.white70,
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  bank,
+                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton(
+                  onPressed: onWithdraw ?? () {},
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.lightGreenAccent,
+                    foregroundColor: Colors.black,
+                  ),
+                  child: const Text('निकाल्नुहोस्'),
+                ),
+              ),
+              for (final l in links) ...[
+                const SizedBox(width: 8),
+                TextButton(
+                  onPressed: () {},
+                  child: Text(l, style: const TextStyle(color: Colors.white)),
+                ),
+              ],
+            ],
+          ),
         ],
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../model/product_model.dart';
 import '../repository/add_product_repository.dart';
 import '../repository/add_product_repository_impl.dart';
@@ -35,7 +36,7 @@ class AddProductViewModel extends ChangeNotifier {
   ];
 
   AddProductViewModel({AddProductRepository? repository})
-      : _repository = repository ?? AddProductRepositoryImpl();
+    : _repository = repository ?? AddProductRepositoryImpl();
 
   bool get isLoading => _isLoading;
   bool get isSuccess => _isSuccess;
@@ -134,7 +135,9 @@ class AddProductViewModel extends ChangeNotifier {
         unit: _selectedUnit,
         availableQty: availableQty.trim(),
         location: location.trim(),
-        sellerName: sellerName.trim().isEmpty ? 'Thapa Krishi Farm' : sellerName.trim(),
+        sellerName: sellerName.trim().isEmpty
+            ? 'Thapa Krishi Farm'
+            : sellerName.trim(),
         sellerUid: uid,
         description: description.trim(),
         isOrganic: _isOrganic,

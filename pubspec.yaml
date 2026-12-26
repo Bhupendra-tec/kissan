@@ -1,3 +1,4 @@
+
 name: kissan
 description: "A new Flutter project."
 publish_to: 'none'
@@ -19,6 +20,7 @@ dependencies:
   provider: ^6.1.5+1
   google_sign_in: 6.2.1
   firebase_storage: ^14.2.0
+
   file_picker: ^13.0.0
   http: ^1.4.0
   flutter_dotenv: ^5.2.1
@@ -26,6 +28,7 @@ dependencies:
   image: ^4.2.0
   audioplayers: ^6.1.1
   share_plus: ^13.3.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -35,7 +38,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-  # Kissan application images
+  # Kissan application images and audio
   assets:
     - assets/images/kissan_logo.png
     - assets/images/welcome_background.jpg

@@ -1,3 +1,7 @@
+// Path: lib/features/add_product/view/add_product_screen.dart
+// Feature: Add Product (MVVM Pattern - Main Entry Screen)
+// Description: Main Add Your Product screen wired to AddProductViewModel with input validation and database submission.
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/repositories/media_repository_impl.dart';
@@ -8,7 +12,7 @@ import '../../kyc/shared/widgets/kyc_text_field.dart';
 import '../viewmodel/add_product_viewmodel.dart';
 import 'add_product_form_views.dart';
 
-/// Add Product Screen entry point for creating and submitting agricultural produce
+/// Add Your Product Screen entry point for verified Farmers creating produce listings.
 class AddProductScreen extends StatefulWidget {
   const AddProductScreen({super.key});
 
@@ -49,7 +53,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       if (success) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Product successfully added to Kissan database!'),
+            content: Text('Product successfully added to Kissan database & published!'),
             backgroundColor: KYCDashboardTheme.primaryBlue,
             duration: Duration(seconds: 3),
           ),
@@ -85,7 +89,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
         body: SafeArea(
           child: Column(
             children: [
-              // Top Header
+              // Top Header Banner
               AddProductHeader(
                 onBackPressed: () {
                   if (Navigator.canPop(context)) {
@@ -94,7 +98,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 },
               ),
 
-              // Form Body
+              // Form Body Container
               Expanded(
                 child: Consumer<AddProductViewModel>(
                   builder: (context, viewModel, child) {

@@ -1,13 +1,15 @@
+
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+
 import '../../../core/repositories/media_repository.dart';
 import '../../../core/repositories/media_repository_impl.dart';
 import '../model/product_model.dart';
 import '../repository/add_product_repository.dart';
 import '../repository/add_product_repository_impl.dart';
 
-/// ViewModel managing state, input validation, and submission for Add Product feature.
+/// ViewModel managing state, validation, and product submission.
 class AddProductViewModel extends ChangeNotifier {
   final AddProductRepository _repository;
   final MediaRepository _mediaRepository;
@@ -73,16 +75,18 @@ class AddProductViewModel extends ChangeNotifier {
 
   void setImagePath(String? path) {
     _selectedImagePath = path;
+    _cloudinaryImageUrl = null;
     notifyListeners();
   }
 
+  /// Uploads the selected image to Cloudinary.
   Future<String?> uploadSelectedImage({String? folder}) async {
     if (_selectedImagePath == null || _selectedImagePath!.isEmpty) {
       return null;
     }
-    final file = File(_selectedImagePath!);
+
     return await _mediaRepository.uploadImage(
-      file: file,
+      file: File(_selectedImagePath!),
       folder: folder ?? 'kisan/products',
     );
   }
@@ -106,6 +110,12 @@ class AddProductViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Checks whether the current user has the Farmer role.
+  Future<bool> verifyFarmerRole() async {
+    return await _repository.isCurrentUserFarmer();
+  }
+
+  /// Validates input, uploads the image, and saves the product.
   Future<bool> submitProduct({
     required String name,
     required String priceText,
@@ -114,7 +124,7 @@ class AddProductViewModel extends ChangeNotifier {
     required String sellerName,
     required String description,
   }) async {
-    // 1. Input Validation
+    // 1. Validate inputs.
     if (name.trim().isEmpty) {
       _errorMessage = 'Please enter product name.';
       notifyListeners();
@@ -122,6 +132,7 @@ class AddProductViewModel extends ChangeNotifier {
     }
 
     final doublePrice = double.tryParse(priceText.trim());
+
     if (doublePrice == null || doublePrice <= 0) {
       _errorMessage = 'Please enter a valid price greater than 0.';
       notifyListeners();
@@ -140,35 +151,29 @@ class AddProductViewModel extends ChangeNotifier {
       return false;
     }
 
-    // 2. Upload image to Cloudinary if a local path is selected
-    String? imageUrl;
-    if (_selectedImagePath != null && _selectedImagePath!.isNotEmpty) {
-      _isLoading = true;
-      _errorMessage = null;
-      notifyListeners();
-
-      try {
-        imageUrl = await _mediaRepository.uploadImage(
-          file: File(_selectedImagePath!),
-          folder: 'kisan/products',
-        );
-        _cloudinaryImageUrl = imageUrl;
-      } catch (e) {
-        _isLoading = false;
-        _errorMessage = 'Image upload failed: ${e.toString()}';
-        notifyListeners();
-        return false;
-      }
-    }
-
-    // 3. Submission
+    // 2. Start submission.
     _isLoading = true;
     _isSuccess = false;
     _errorMessage = null;
     notifyListeners();
 
     try {
+      // 3. Upload image to Cloudinary if selected.
+      String? imageUrl;
+
+      if (_selectedImagePath != null &&
+          _selectedImagePath!.isNotEmpty) {
+        imageUrl = await _mediaRepository.uploadImage(
+          file: File(_selectedImagePath!),
+          folder: 'kisan/products',
+        );
+
+        _cloudinaryImageUrl = imageUrl;
+      }
+
+      // 4. Create product.
       final uid = _repository.currentUid ?? 'usr_anonymous';
+
       final product = ProductModel(
         id: '',
         name: name.trim(),
@@ -177,7 +182,9 @@ class AddProductViewModel extends ChangeNotifier {
         unit: _selectedUnit,
         availableQty: availableQty.trim(),
         location: location.trim(),
-        sellerName: sellerName.trim().isEmpty ? 'Thapa Krishi Farm' : sellerName.trim(),
+        sellerName: sellerName.trim().isEmpty
+            ? 'Thapa Krishi Farm'
+            : sellerName.trim(),
         sellerUid: uid,
         description: description.trim(),
         isOrganic: _isOrganic,
@@ -186,16 +193,19 @@ class AddProductViewModel extends ChangeNotifier {
       );
 
       final productId = await _repository.addProduct(product);
+
       debugPrint('Product added successfully with ID: $productId');
 
       _isLoading = false;
       _isSuccess = true;
       notifyListeners();
+
       return true;
     } catch (e) {
       _isLoading = false;
       _errorMessage = 'Failed to add product: ${e.toString()}';
       notifyListeners();
+
       return false;
     }
   }

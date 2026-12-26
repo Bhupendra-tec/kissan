@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../shared/widgets/app_bottom_nav_bar.dart';
-import 'package:kissan/features/buyer/screen/make_dashboard/buyer_dashboard.dart';
-import 'package:kissan/features/farmer/screen/make_dashboard/farmer_dashboard.dart';
-import '../../kyc/expert/screens/permanent_expert_dashboard.dart' show ExpertDashboardPage;
 import '../../add_product/view/add_product_screen.dart';
+import '../../buyer/screen/make_dashboard/buyer_dashboard.dart';
+import '../../farmer/screen/make_dashboard/farmer_dashboard.dart';
+import '../../kyc/expert/screens/permanent_expert_dashboard.dart' show ExpertDashboardPage;
 import '../../experts/screens/vet_profile.dart' show VetProfilePage;
 import '../../logistics/screens/driver_profile.dart' show DriverProfilePage;
 import '../../logistics/screens/permanent_logistics_dashboard.dart' show TransporterDashboardPage;
@@ -184,10 +184,22 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         currentIndex: selectedIndex,
         onDestinationSelected: (index) {
           if (index == 2) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const AddProductScreen()),
-            );
+            // Role Gate: Verify Farmer permission before launching AddProductScreen
+            final isFarmer = widget.userRole == UserRole.farmer || widget.userRole == null;
+            if (isFarmer) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const AddProductScreen()),
+              );
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Access Restricted: Only verified Farmers can post products to the Marketplace.'),
+                  backgroundColor: Colors.redAccent,
+                  duration: Duration(seconds: 3),
+                ),
+              );
+            }
           } else {
             setState(() {
               selectedIndex = index;

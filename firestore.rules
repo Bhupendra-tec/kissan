@@ -29,6 +29,17 @@ service cloud.firestore {
       allow update, delete: if request.auth != null && resource.data.sellerUid == request.auth.uid;
     }
 
+    match /orders/{orderId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null;
+      allow update, delete: if request.auth != null && (resource.data.buyerUid == request.auth.uid || resource.data.sellerUid == request.auth.uid);
+    }
+
+    match /market_price_history/{historyId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

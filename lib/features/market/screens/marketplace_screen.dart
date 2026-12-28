@@ -12,6 +12,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../add_product/model/product_model.dart';
+import '../../order_checkout/view/place_order_screen.dart';
 import '../models/produce_model.dart';
 
 const _kPrimaryGreen = Color(0xFF15963F);
@@ -947,15 +948,12 @@ class _ProduceCard extends StatelessWidget {
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () {
-                            ScaffoldMessenger.of(context)
-                              ..hideCurrentSnackBar()
-                              ..showSnackBar(
-                                SnackBar(
-                                  content: Text('Details for ${item.name}: ${item.availableQty} from ${item.seller} (${item.location})'),
-                                  backgroundColor: _kPrimaryDark,
-                                  duration: const Duration(seconds: 2),
-                                ),
-                              );
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => PlaceOrderScreen(produceItem: item),
+                              ),
+                            );
                           },
                           style: OutlinedButton.styleFrom(
                             foregroundColor: _kPrimaryGreen,

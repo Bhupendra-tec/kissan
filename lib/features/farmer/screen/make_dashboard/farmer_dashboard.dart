@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kissan/features/kyc/shared/screens/universal_kyc_screen.dart';
 import 'package:kissan/features/kyc/shared/widgets/kyc_dialog.dart';
+import '../../../weather/view/weather_screen.dart';
 import 'farmer_kyc_repository.dart';
 
 class FarmerDashboard extends StatefulWidget {
@@ -395,99 +396,108 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                     ),
                     const SizedBox(height: 16),
 
-                    // WEATHER CARD
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEAF5EE),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(14),
+                    // WEATHER CARD (Tapping opens Kissan Weather Forecast Screen)
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => const WeatherScreen()),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEAF5EE),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: const Icon(
+                                Icons.wb_sunny_rounded,
+                                color: Colors.amber,
+                                size: 32,
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.wb_sunny_rounded,
-                              color: Colors.amber,
-                              size: 32,
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: const [
+                                      Text(
+                                        '26°C',
+                                        style: TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF1E293B),
+                                        ),
+                                      ),
+                                      SizedBox(width: 8),
+                                      Text(
+                                        'Partly Cloudy',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF0F7D3A),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  const Text(
+                                    'Bharatpur Valley • Tap for forecast',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Color(0xFF0F7D3A),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                Row(
-                                  children: const [
-                                    Text(
-                                      '26°C',
-                                      style: TextStyle(
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.bold,
-                                        color: Color(0xFF1E293B),
-                                      ),
-                                    ),
-                                    SizedBox(width: 8),
-                                    Text(
-                                      'Partly Cloudy',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                        color: Color(0xFF0F7D3A),
-                                      ),
-                                    ),
-                                  ],
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Row(
+                                    children: const [
+                                      Icon(Icons.water_drop, size: 12, color: Colors.blue),
+                                      SizedBox(width: 4),
+                                      Text('HUM 68%', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                                    ],
+                                  ),
                                 ),
-                                const SizedBox(height: 2),
-                                const Text(
-                                  'Bharatpur Valley • Updated now',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: Color(0xFF64748B),
+                                const SizedBox(height: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Row(
+                                    children: const [
+                                      Icon(Icons.umbrella, size: 12, color: Colors.blueAccent),
+                                      SizedBox(width: 4),
+                                      Text('RAIN 20%', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                                    ],
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Row(
-                                  children: const [
-                                    Icon(Icons.water_drop, size: 12, color: Colors.blue),
-                                    SizedBox(width: 4),
-                                    Text('HUM 68%', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Row(
-                                  children: const [
-                                    Icon(Icons.umbrella, size: 12, color: Colors.blueAccent),
-                                    SizedBox(width: 4),
-                                    Text('RAIN 20%', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: 20),

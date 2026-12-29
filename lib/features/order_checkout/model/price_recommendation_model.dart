@@ -2,7 +2,9 @@
 // Feature: Order Checkout & Price Recommendation (MVVM Pattern - Model Layer)
 // Description: Model computing fair market price ranges and price trend indicators for produce items.
 
-/// Price Recommendation Model providing min, max, fair price, and market trend status.
+import 'mandi_price_model.dart';
+
+/// Price Recommendation Model providing min, max, fair price, market trend status, and Kalimati Mandi benchmark.
 class PriceRecommendationModel {
   final String produceName;
   final String category;
@@ -12,6 +14,7 @@ class PriceRecommendationModel {
   final double recommendedFairPrice;
   final String priceTrend; // 'rising', 'stable', 'falling'
   final String marketNote;
+  final MandiPriceModel? mandiBenchmark;
 
   const PriceRecommendationModel({
     required this.produceName,
@@ -22,6 +25,7 @@ class PriceRecommendationModel {
     required this.recommendedFairPrice,
     required this.priceTrend,
     required this.marketNote,
+    this.mandiBenchmark,
   });
 
   /// Calculates fair price recommendation based on unit price and historical market average
@@ -30,6 +34,7 @@ class PriceRecommendationModel {
     required String category,
     required String unit,
     required double currentPrice,
+    MandiPriceModel? mandiBenchmark,
   }) {
     // Computes fair market range (-15% min, +15% max around current fair price)
     final min = currentPrice * 0.85;
@@ -37,7 +42,7 @@ class PriceRecommendationModel {
     final fair = currentPrice;
 
     String trend = 'stable';
-    String note = 'Fair market price computed based on recent regional Mandi trends.';
+    String note = 'Fair market price computed based on recent Kalimati Mandi wholesale trends.';
 
     if (currentPrice > 200) {
       trend = 'rising';
@@ -56,6 +61,21 @@ class PriceRecommendationModel {
       recommendedFairPrice: double.parse(fair.toStringAsFixed(1)),
       priceTrend: trend,
       marketNote: note,
+      mandiBenchmark: mandiBenchmark,
+    );
+  }
+
+  PriceRecommendationModel copyWithMandiBenchmark(MandiPriceModel benchmark) {
+    return PriceRecommendationModel(
+      produceName: produceName,
+      category: category,
+      unit: unit,
+      minPrice: minPrice,
+      maxPrice: maxPrice,
+      recommendedFairPrice: recommendedFairPrice,
+      priceTrend: priceTrend,
+      marketNote: 'Kalimati Mandi Benchmark: Min Rs ${benchmark.minPrice.toStringAsFixed(0)} • Max Rs ${benchmark.maxPrice.toStringAsFixed(0)} • Avg Rs ${benchmark.avgPrice.toStringAsFixed(0)} / ${benchmark.unit}',
+      mandiBenchmark: benchmark,
     );
   }
 
@@ -69,6 +89,7 @@ class PriceRecommendationModel {
       'recommendedFairPrice': recommendedFairPrice,
       'priceTrend': priceTrend,
       'marketNote': marketNote,
+      'mandiBenchmark': mandiBenchmark?.toMap(),
     };
   }
 
@@ -82,6 +103,9 @@ class PriceRecommendationModel {
       recommendedFairPrice: (map['recommendedFairPrice'] as num?)?.toDouble() ?? 0.0,
       priceTrend: map['priceTrend'] ?? 'stable',
       marketNote: map['marketNote'] ?? '',
+      mandiBenchmark: map['mandiBenchmark'] != null
+          ? MandiPriceModel.fromMap(Map<String, dynamic>.from(map['mandiBenchmark']))
+          : null,
     );
   }
 }

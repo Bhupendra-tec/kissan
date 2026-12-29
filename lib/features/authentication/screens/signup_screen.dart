@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../presentation/providers/auth_provider.dart';
 import 'login_screen.dart';
-import 'auth_wrapper.dart';
 import '../../home/screens/main_navigation_screen.dart';
 import '../widgets/auth_widgets.dart';
 
@@ -148,7 +147,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Text(
-                              'Registration successful! Welcome to Kissan.',
+                              'Registration successful! Please log in.',
                             ),
                             backgroundColor: Color(0xFF15963F),
                             duration: Duration(seconds: 3),
@@ -158,7 +157,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         Navigator.pushAndRemoveUntil(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const AuthWrapper(),
+                            builder: (_) => const LoginScreen(),
                           ),
                           (route) => false,
                         );
@@ -198,7 +197,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         Navigator.pushAndRemoveUntil(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const AuthWrapper(),
+                            builder: (_) => const LoginScreen(),
                           ),
                           (route) => false,
                         );

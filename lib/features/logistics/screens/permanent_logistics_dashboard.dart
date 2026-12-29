@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../shared/state/profile_avatar_store.dart';
 import '../../kyc/shared/theme/kyc_theme.dart';
@@ -8,6 +9,7 @@ import '../../kyc/shared/widgets/kyc_alert_banner.dart';
 import '../../kyc/shared/widgets/kyc_dialog.dart';
 import '../models/logistics_session.dart';
 import '../../kyc/shared/screens/universal_kyc_screen.dart';
+import '../../authentication/presentation/providers/auth_provider.dart';
 
 class _C {
   static const bg = Color(0xFFF8FAF9);
@@ -37,12 +39,12 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
   bool _online = true;
   late KYCVerificationStatus _status;
   bool _prompted = false;
+  String _userName = 'Logistics Partner';
 
   /// Name entered on the signup/login page, first letter capitalised.
   String get _displayName {
-    final raw = LogisticsSession.instance.user?.name.trim() ?? '';
-    final name = raw.isEmpty ? 'Logistics Partner' : raw;
-    return name[0].toUpperCase() + name.substring(1);
+    final name = _userName.trim();
+    return name.isEmpty ? 'Logistics Partner' : name[0].toUpperCase() + name.substring(1);
   }
 
   @override
@@ -51,7 +53,15 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
     _status = LogisticsSession.instance.kycStatus;
     LogisticsSession.instance.addListener(_onChange);
     ProfileAvatarStore.instance.addListener(_onChange);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybePromptKyc());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final auth = Provider.of<AuthProvider>(context, listen: false);
+      if (auth.appUser != null && mounted) {
+        setState(() {
+          _userName = auth.appUser!.fullName ?? 'Logistics Partner';
+        });
+      }
+      _maybePromptKyc();
+    });
   }
 
   @override

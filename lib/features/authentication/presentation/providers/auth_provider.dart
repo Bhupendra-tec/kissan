@@ -112,16 +112,19 @@ class AuthProvider extends ChangeNotifier {
     _setLoading(true);
     clearError();
     try {
-      await _authRepository.loginWithEmailAndPassword(email, password);
+       await _authRepository.loginWithEmailAndPassword(email, password);
 
-      // We must explicitly fetch the user again, because the 'self-heal' mechanism
-      // in loginWithEmailAndPassword might have just created the Firestore document,
-      // and the stream listener would have missed it.
-      if (_firebaseUser != null) {
-        await _fetchAppUser(_firebaseUser!.uid);
-      } else if (FirebaseAuth.instance.currentUser != null) {
-        await _fetchAppUser(FirebaseAuth.instance.currentUser!.uid);
-      }
+       _firebaseUser = FirebaseAuth.instance.currentUser;
+
+       // We must explicitly fetch the user again, because the 'self-heal' mechanism
+       // in loginWithEmailAndPassword might have just created the Firestore document,
+       // and the stream listener would have missed it.
+       if (_firebaseUser != null) {
+         await _fetchAppUser(_firebaseUser!.uid);
+       } else if (FirebaseAuth.instance.currentUser != null) {
+         _firebaseUser = FirebaseAuth.instance.currentUser;
+         await _fetchAppUser(FirebaseAuth.instance.currentUser!.uid);
+       }
 
       _setLoading(false);
       return true;

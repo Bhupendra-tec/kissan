@@ -5,6 +5,7 @@ import '../presentation/providers/auth_provider.dart';
 import 'signup_screen.dart';
 import 'forgot_password_screen.dart';
 import 'auth_wrapper.dart';
+import '../../home/screens/main_navigation_screen.dart';
 import '../widgets/auth_widgets.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -75,16 +76,32 @@ class _LoginScreenState extends State<LoginScreen> {
                         return;
                       }
 
-                      final success = await auth.login(email, password);
-                      if (success && context.mounted) {
-                        Navigator.pushAndRemoveUntil(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const AuthWrapper(),
-                          ),
-                          (route) => false,
-                        );
-                      } else if (context.mounted && auth.errorMessage != null) {
+                       final success = await auth.login(email, password);
+                       if (success && context.mounted) {
+                         final user = auth.appUser;
+                         if (user != null &&
+                             user.role != null &&
+                             user.isProfileComplete) {
+                           Navigator.pushAndRemoveUntil(
+                             context,
+                             MaterialPageRoute(
+                               builder: (_) => MainNavigationScreen(
+                                 userRole: user.role,
+                                 userName: user.fullName,
+                               ),
+                             ),
+                             (route) => false,
+                           );
+                         } else {
+                           Navigator.pushAndRemoveUntil(
+                             context,
+                             MaterialPageRoute(
+                               builder: (_) => const AuthWrapper(),
+                             ),
+                             (route) => false,
+                           );
+                         }
+                       } else if (context.mounted && auth.errorMessage != null) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text(auth.errorMessage!)),
                         );

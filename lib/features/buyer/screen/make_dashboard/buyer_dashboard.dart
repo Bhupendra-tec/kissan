@@ -16,6 +16,7 @@ class BuyerDashboard extends StatefulWidget {
 
 class _BuyerDashboardState extends State<BuyerDashboard> {
   final BuyerKYCRepository _kycRepo = BuyerKYCRepository();
+  String _userName = 'Buyer';
 
   @override
   void initState() {
@@ -27,6 +28,11 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
       final auth = Provider.of<AuthProvider>(context, listen: false);
       if (auth.appUser != null) {
         _kycRepo.initialize(auth.appUser!.uid);
+        if (mounted) {
+          setState(() {
+            _userName = auth.appUser!.fullName ?? 'Buyer';
+          });
+        }
       }
     });
 
@@ -418,8 +424,8 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Good morning, Sijan 👋',
+                        Text(
+                          'Good morning, $_userName 👋',
                           style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.bold,

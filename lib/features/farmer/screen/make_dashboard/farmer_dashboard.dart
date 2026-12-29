@@ -16,6 +16,7 @@ class FarmerDashboard extends StatefulWidget {
 
 class _FarmerDashboardState extends State<FarmerDashboard> {
   final FarmerKYCRepository _kycRepo = FarmerKYCRepository();
+  String _userName = 'Farmer';
 
   @override
   void initState() {
@@ -27,6 +28,11 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
       final auth = Provider.of<AuthProvider>(context, listen: false);
       if (auth.appUser != null) {
         _kycRepo.initialize(auth.appUser!.uid);
+        if (mounted) {
+          setState(() {
+            _userName = auth.appUser!.fullName ?? 'Farmer';
+          });
+        }
       }
     });
 
@@ -418,8 +424,8 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Good morning, Ram 👋',
+                        Text(
+                          'Good morning, $_userName 👋',
                           style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.bold,

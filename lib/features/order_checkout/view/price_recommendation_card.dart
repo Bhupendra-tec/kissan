@@ -1,12 +1,12 @@
 // Path: lib/features/order_checkout/view/price_recommendation_card.dart
 // Feature: Order Checkout & Price Recommendation (MVVM Pattern - View Layer)
-// Description: Price recommendation card displaying fair market price ranges, trend badges, and market insights.
+// Description: Price recommendation card displaying fair market price ranges, trend badges, & Kalimati Mandi benchmarks.
 
 import 'package:flutter/material.dart';
 import '../../kyc/shared/theme/kyc_theme.dart';
 import '../model/price_recommendation_model.dart';
 
-/// Price Recommendation Card displaying fair market price ranges & trend indicators.
+/// Price Recommendation Card displaying fair market price ranges & Kalimati Mandi benchmarks.
 class PriceRecommendationCard extends StatelessWidget {
   final PriceRecommendationModel recommendation;
 
@@ -27,6 +27,8 @@ class PriceRecommendationCard extends StatelessWidget {
     final trendIcon = isRising
         ? Icons.trending_up
         : (isFalling ? Icons.trending_down : Icons.trending_flat);
+
+    final mandi = recommendation.mandiBenchmark;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -117,6 +119,35 @@ class PriceRecommendationCard extends StatelessWidget {
               height: 1.3,
             ),
           ),
+          if (mandi != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: KYCDashboardTheme.borderLight),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.account_balance_outlined, size: 16, color: KYCDashboardTheme.primaryBlue),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${mandi.marketName}: Min Rs ${mandi.minPrice.toStringAsFixed(0)} • Max Rs ${mandi.maxPrice.toStringAsFixed(0)} • Avg Rs ${mandi.avgPrice.toStringAsFixed(0)} / ${mandi.unit}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: KYCDashboardTheme.textDark,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

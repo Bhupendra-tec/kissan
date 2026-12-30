@@ -46,6 +46,18 @@ class _CreatePostCardState extends State<CreatePostCard> {
   }
 
   Future<void> _pickPhotos() async {
+    if (_photoBytes.length >= 5) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Maximum 5 photos allowed per post'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
+
     try {
       // Cap size/quality so uploaded photos stay a sensible size for
       // Firebase Storage / Firestore.
@@ -55,8 +67,22 @@ class _CreatePostCardState extends State<CreatePostCard> {
         maxHeight: 1600,
       );
       if (picked.isEmpty || !mounted) return;
+
+      final remainingSlots = 5 - _photoBytes.length;
+      if (picked.length > remainingSlots) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('Only $remainingSlots photo(s) added. Maximum 5 photos allowed per post.'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+      }
+
+      final allowedFiles = picked.take(remainingSlots);
       final bytes = <Uint8List>[];
-      for (final file in picked) {
+      for (final file in allowedFiles) {
         bytes.add(await file.readAsBytes());
       }
       if (!mounted) return;

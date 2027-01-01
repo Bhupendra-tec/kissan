@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 
 import '../services/community_post_repository.dart';
 import '../models/community_post_model.dart';
+import '../widgets/community_post_card.dart';
 
 const _kGreen = Color(0xFF15963F);
-const _kCard = Color(0xFFFFFFFF);
 const _kBorder = Color(0xFFE6ECE8);
 const _kMuted = Color(0xFF7A8A80);
 const _kDark = Color(0xFF1A1A1A);
@@ -88,9 +88,6 @@ class _UserProfileDetailScreenState extends State<UserProfileDetailScreen> {
     }).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
-
-  String _fmtDate(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
   Widget _stat(String label, int value) {
     return Expanded(
@@ -252,87 +249,10 @@ class _UserProfileDetailScreenState extends State<UserProfileDetailScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Column(
-                children: posts.map((p) => _postCard(p)).toList(),
+                children: posts.map((p) => CommunityPostCard(post: p)).toList(),
               ),
             ),
-          const SizedBox(height: 24),
-        ],
-      ),
-    );
-  }
-
-  Widget _postCard(CommunityPost post) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: _kCard,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _kBorder),
-      ),
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const CircleAvatar(radius: 16, backgroundColor: _kGreen, child: Icon(Icons.person, size: 16, color: Colors.white)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(post.authorName.isNotEmpty ? post.authorName : 'User', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: _kDark)),
-                    if (post.authorRoleLabel != null && post.authorRoleLabel!.isNotEmpty)
-                      Text(post.authorRoleLabel!, style: const TextStyle(fontSize: 11, color: _kMuted)),
-                  ],
-                ),
-              ),
-              Text(_fmtDate(post.createdAt), style: const TextStyle(fontSize: 11, color: _kMuted)),
-            ],
-          ),
-          if (post.title.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(post.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: _kDark)),
-          ],
-          if (post.content.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(post.content, style: const TextStyle(fontSize: 14, color: _kDark, height: 1.4)),
-          ],
-          if (post.photoUrls.isNotEmpty || post.photoBytes.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 110,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: post.photoUrls.length + post.photoBytes.length,
-                itemBuilder: (_, i) {
-                  Widget img;
-                  if (i < post.photoUrls.length) {
-                    img = Image.network(post.photoUrls[i], width: 110, height: 110, fit: BoxFit.cover);
-                  } else {
-                    final b = post.photoBytes[i - post.photoUrls.length];
-                    img = Image.memory(b, width: 110, height: 110, fit: BoxFit.cover);
-                  }
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ClipRRect(borderRadius: BorderRadius.circular(8), child: img),
-                  );
-                },
-              ),
-            ),
-          ],
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              const Icon(Icons.thumb_up_outlined, size: 16, color: _kMuted),
-              const SizedBox(width: 4),
-              Text('${post.likeCount}', style: const TextStyle(fontSize: 12, color: _kMuted)),
-              const SizedBox(width: 16),
-              const Icon(Icons.comment_outlined, size: 16, color: _kMuted),
-              const SizedBox(width: 4),
-              Text('${post.commentCount}', style: const TextStyle(fontSize: 12, color: _kMuted)),
-            ],
-          ),
+          const SizedBox(height: 80),
         ],
       ),
     );

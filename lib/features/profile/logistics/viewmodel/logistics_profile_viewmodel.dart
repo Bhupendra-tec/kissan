@@ -10,6 +10,7 @@ class LogisticsProfileViewModel extends ChangeNotifier {
   LogisticsProfileModel? _profile;
   bool _isLoading = true;
   String? _errorMessage;
+  int _profileImageVersion = 0;
   StreamSubscription<LogisticsProfileModel?>? _subscription;
 
   LogisticsProfileViewModel({LogisticsProfileRepository? repository})
@@ -20,6 +21,7 @@ class LogisticsProfileViewModel extends ChangeNotifier {
   LogisticsProfileModel? get profile => _profile;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  int get profileImageVersion => _profileImageVersion;
 
   void _init() {
     final uid = _repository.currentUid;
@@ -69,12 +71,34 @@ class LogisticsProfileViewModel extends ChangeNotifier {
 
     try {
       _errorMessage = null;
-      await _repository.updateProfileImage(uid, imagePath);
+      final url = await _repository.updateProfileImage(uid, imagePath);
+      await refreshProfile();
+      if (_profile != null) {
+        final p = _profile!;
+        _profile = p.copyWith(profileImage: url);
+      }
+      _profileImageVersion++;
+      notifyListeners();
       return true;
     } catch (e) {
       _errorMessage = e.toString();
       notifyListeners();
       return false;
+    }
+  }
+
+  Future<void> refreshProfile() async {
+    final uid = _repository.currentUid;
+    if (uid == null) return;
+    try {
+      final profile = await _repository.fetchProfile(uid);
+      _profile = profile;
+      _isLoading = false;
+      _errorMessage = null;
+      notifyListeners();
+    } catch (e) {
+      _errorMessage = e.toString();
+      notifyListeners();
     }
   }
 

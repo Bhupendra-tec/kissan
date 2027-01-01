@@ -1,3 +1,18 @@
+/// Reads the user's profile image URL from a Firestore `users` document.
+///
+/// `profileImageUrl` is the canonical field; older documents may store the
+/// same URL under `profileImage`. Returns an empty string when neither field
+/// contains a usable value so callers can fall back to the default avatar.
+String readProfileImageUrl(Map<String, dynamic> data) {
+  final canonical = data['profileImageUrl'];
+  if (canonical is String && canonical.isNotEmpty) return canonical;
+
+  final legacy = data['profileImage'];
+  if (legacy is String && legacy.isNotEmpty) return legacy;
+
+  return '';
+}
+
 /// Flexible User Profile Model supporting Wholesaler, Buyer, Farmer, etc.
 class UserProfileData {
   final String id;

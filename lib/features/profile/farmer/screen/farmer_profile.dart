@@ -33,11 +33,14 @@ class _FarmerProfileView extends StatefulWidget {
 class _FarmerProfileViewState extends State<_FarmerProfileView> {
   /// Interactive ImagePicker callback handler
   void _onImagePicked(String newPath) async {
+    if (!context.mounted) return;
+    showProfileUploadLoading(context);
     final viewModel = Provider.of<FarmerProfileViewModel>(
       context,
       listen: false,
     );
     final success = await viewModel.updateProfileImage(newPath);
+    if (mounted) Navigator.pop(context);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -329,13 +332,15 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
       accountCreated: profile?.createdAt != null
           ? '${profile!.createdAt!.day}/${profile.createdAt!.month}/${profile.createdAt!.year}'
           : 'Recently',
-      avatarPath: hasImage ? profile.profileImage : null,
+      avatarPath: null,
       avatarUrl: hasImage ? profile.profileImage : null,
       cropsCount: profile?.cropsCount.toInt() ?? 0,
       followersCount: profile?.followersCount.toInt() ?? 0,
       transactionsCount: profile?.transactionsCount.toInt() ?? 0,
       isVerified: (profile?.farmName.isNotEmpty ?? false),
     );
+
+    final avatarInitials = computeProfileInitials(profile?.fullName);
 
     return Scaffold(
       backgroundColor: DarkProfileTheme.bgDark,
@@ -480,6 +485,8 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
               DarkBannerCard(
                 avatarPath: profileData.avatarPath,
                 avatarUrl: profileData.avatarUrl,
+                initials: avatarInitials,
+                cacheVersion: viewModel.profileImageVersion,
                 name: profileData.fullName,
                 role: profileData.role,
                 location: profileData.address.isNotEmpty
@@ -528,9 +535,11 @@ class _FarmerProfileViewState extends State<_FarmerProfileView> {
                           DarkProfileAvatar(
                             avatarPath: profileData.avatarPath,
                             avatarUrl: profileData.avatarUrl,
+                            initials: avatarInitials,
                             size: 34,
                             isEditable: true,
                             onImagePicked: _onImagePicked,
+                            cacheVersion: viewModel.profileImageVersion,
                           ),
                           const SizedBox(width: 8),
                           const Icon(

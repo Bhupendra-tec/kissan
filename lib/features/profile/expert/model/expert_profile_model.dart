@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../../../shared/models/user_profile_model.dart';
+
 class ExpertProfileModel {
   final String uid;
   final String fullName;
@@ -88,19 +90,25 @@ class ExpertProfileModel {
     this.createdAt,
   });
 
-  factory ExpertProfileModel.fromMap(Map<String, dynamic> map, String documentId) {
+  factory ExpertProfileModel.fromMap(
+    Map<String, dynamic> map,
+    String documentId,
+  ) {
     var rawSpecs = map['specializations'];
     List<String> parsedSpecs = [];
     if (rawSpecs is List) {
       parsedSpecs = rawSpecs.map((e) => e.toString()).toList();
-    } else if (map['specialty'] != null && map['specialty'].toString().isNotEmpty) {
+    } else if (map['specialty'] != null &&
+        map['specialty'].toString().isNotEmpty) {
       parsedSpecs = [map['specialty'].toString()];
     }
 
     var rawServices = map['consultationServices'];
     List<Map<String, dynamic>> parsedServices = [];
     if (rawServices is List) {
-      parsedServices = rawServices.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      parsedServices = rawServices
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
     }
 
     return ExpertProfileModel(
@@ -113,7 +121,7 @@ class ExpertProfileModel {
       district: map['district'] ?? '',
       municipality: map['municipality'] ?? '',
       wardNumber: map['wardNumber'] ?? '',
-      profileImage: map['profileImage'] ?? '',
+      profileImage: readProfileImageUrl(map),
       professionalTitle: map['professionalTitle'] ?? map['title'] ?? '',
       licenseNumber: map['licenseNumber'] ?? map['licenseNo'] ?? '',
       licenseYear: map['licenseYear'] ?? '',
@@ -236,8 +244,10 @@ class ExpertProfileModel {
       degree: degree ?? this.degree,
       university: university ?? this.university,
       institution: institution ?? this.institution,
-      professionalRegistration: professionalRegistration ?? this.professionalRegistration,
-      councilRegistrationNumber: councilRegistrationNumber ?? this.councilRegistrationNumber,
+      professionalRegistration:
+          professionalRegistration ?? this.professionalRegistration,
+      councilRegistrationNumber:
+          councilRegistrationNumber ?? this.councilRegistrationNumber,
       recognitionInfo: recognitionInfo ?? this.recognitionInfo,
       specializations: specializations ?? this.specializations,
       consultationServices: consultationServices ?? this.consultationServices,
@@ -245,11 +255,15 @@ class ExpertProfileModel {
       clinicAddress: clinicAddress ?? this.clinicAddress,
       serviceCentre: serviceCentre ?? this.serviceCentre,
       operatingDays: operatingDays ?? this.operatingDays,
-      teleconsultationHours: teleconsultationHours ?? this.teleconsultationHours,
+      teleconsultationHours:
+          teleconsultationHours ?? this.teleconsultationHours,
       farmVisitSchedule: farmVisitSchedule ?? this.farmVisitSchedule,
-      emergencyAvailability: emergencyAvailability ?? this.emergencyAvailability,
-      appointmentAvailability: appointmentAvailability ?? this.appointmentAvailability,
-      emergencyAlarmEnabled: emergencyAlarmEnabled ?? this.emergencyAlarmEnabled,
+      emergencyAvailability:
+          emergencyAvailability ?? this.emergencyAvailability,
+      appointmentAvailability:
+          appointmentAvailability ?? this.appointmentAvailability,
+      emergencyAlarmEnabled:
+          emergencyAlarmEnabled ?? this.emergencyAlarmEnabled,
       isNepaliLanguage: isNepaliLanguage ?? this.isNepaliLanguage,
       digitalSignaturePath: digitalSignaturePath ?? this.digitalSignaturePath,
       officialStampPath: officialStampPath ?? this.officialStampPath,

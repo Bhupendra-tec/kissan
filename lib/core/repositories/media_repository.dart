@@ -1,9 +1,20 @@
 import 'dart:io';
 
+import '../services/cloudinary_service.dart';
+
 /// Abstract contract for media uploads to Cloudinary.
 abstract class MediaRepository {
   /// Uploads an image file to Cloudinary and returns the secure URL.
   Future<String> uploadImage({
+    required File file,
+    String? folder,
+    String? publicId,
+    void Function(double progress)? onProgress,
+  });
+
+  /// Uploads an image and returns the full Cloudinary metadata so callers can
+  /// verify the returned asset (public ID, version, bytes, ETag, existing flag).
+  Future<CloudinaryUploadResult> uploadImageResult({
     required File file,
     String? folder,
     String? publicId,

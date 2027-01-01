@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import 'package:mime/mime.dart';
@@ -23,6 +25,13 @@ class CloudinaryUploadResult {
   final int bytes;
   final String format;
   final String? originalFilename;
+  final String? assetId;
+  final bool? existing;
+  final int? version;
+  final String? etag;
+  final String? displayName;
+  final DateTime? createdAt;
+  final int uploadedBytes;
 
   CloudinaryUploadResult({
     required this.secureUrl,
@@ -31,9 +40,19 @@ class CloudinaryUploadResult {
     required this.bytes,
     required this.format,
     this.originalFilename,
+    this.assetId,
+    this.existing,
+    this.version,
+    this.etag,
+    this.displayName,
+    this.createdAt,
+    this.uploadedBytes = 0,
   });
 
-  factory CloudinaryUploadResult.fromJson(Map<String, dynamic> json) {
+  factory CloudinaryUploadResult.fromJson(
+    Map<String, dynamic> json, {
+    int uploadedBytes = 0,
+  }) {
     return CloudinaryUploadResult(
       secureUrl: json['secure_url'] as String? ?? '',
       publicId: json['public_id'] as String? ?? '',
@@ -41,7 +60,41 @@ class CloudinaryUploadResult {
       bytes: (json['bytes'] as num?)?.toInt() ?? 0,
       format: json['format'] as String? ?? '',
       originalFilename: json['original_filename'] as String?,
+      assetId: json['asset_id'] as String?,
+      existing: _parseBool(json['existing']),
+      version: (json['version'] as num?)?.toInt(),
+      etag: json['etag'] as String?,
+      displayName: json['display_name'] as String?,
+      createdAt: _parseDateTime(json['created_at']),
+      uploadedBytes: uploadedBytes,
     );
+  }
+
+  static bool? _parseBool(dynamic value) {
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    if (value is String) {
+      final normalized = value.toLowerCase();
+      if (normalized == 'true') return true;
+      if (normalized == 'false') return false;
+    }
+    return null;
+  }
+
+  static DateTime? _parseDateTime(dynamic value) {
+    if (value is DateTime) return value;
+    if (value is num) {
+      return DateTime.fromMillisecondsSinceEpoch(value.toInt() * 1000);
+    }
+    if (value is String) {
+      final parsed = DateTime.tryParse(value);
+      if (parsed != null) return parsed;
+      final asSeconds = int.tryParse(value);
+      if (asSeconds != null) {
+        return DateTime.fromMillisecondsSinceEpoch(asSeconds * 1000);
+      }
+    }
+    return null;
   }
 }
 
@@ -65,8 +118,16 @@ class CloudinaryService {
       'Image size must not exceed 5 MB. Please select another image.';
 
   final http.Client _client;
+  final String? _uploadUrl;
+  final String? _uploadPreset;
 
-  CloudinaryService({http.Client? client}) : _client = client ?? http.Client();
+  CloudinaryService({
+    http.Client? client,
+    String? uploadUrl,
+    String? uploadPreset,
+  })  : _client = client ?? http.Client(),
+        _uploadUrl = uploadUrl,
+        _uploadPreset = uploadPreset;
 
   Future<void> validateFile(File file, {bool allowDocuments = false}) async {
     if (!await file.exists()) {
@@ -155,6 +216,10 @@ class CloudinaryService {
     bool allowDocuments = false,
     void Function(double progress)? onProgress,
   }) async {
+    final sourceFileName = file.path.split(Platform.pathSeparator).last;
+    final fileSize = await file.length();
+    debugPrint('[CloudinaryService] upload START fileName=$sourceFileName fileSize=$fileSize folder=$folder publicId=$publicId allowDocuments=$allowDocuments');
+
     // For images, compress if needed before validating and uploading
     File fileToUpload = file;
     if (!allowDocuments) {
@@ -163,11 +228,23 @@ class CloudinaryService {
 
     await validateFile(fileToUpload, allowDocuments: allowDocuments);
 
-    final uri = Uri.parse(CloudinaryConfig.uploadUrl);
+    final uploadedFileName = fileToUpload.path.split(Platform.pathSeparator).last;
+    final uploadedFileSize = await fileToUpload.length();
+    debugPrint(
+      '[CloudinaryService] upload VALIDATED fileName=$uploadedFileName fileSize=$uploadedFileSize folder=$folder publicId=$publicId allowDocuments=$allowDocuments',
+    );
+
+    // NOTE: Unsigned upload presets force overwrite=false in Cloudinary, even
+    // if overwrite=true is sent in the request or preset. Profile picture
+    // replacement therefore uses a unique public ID (see ProfileImageService)
+    // and deletes the superseded asset through a trusted backend.
+    final uploadUrl = _uploadUrl ?? CloudinaryConfig.uploadUrl;
+    final uploadPreset = _uploadPreset ?? CloudinaryConfig.uploadPreset;
+    final uri = Uri.parse(uploadUrl);
     final fileBytes = await fileToUpload.readAsBytes();
 
     final request = http.MultipartRequest('POST', uri)
-      ..fields['upload_preset'] = CloudinaryConfig.uploadPreset
+      ..fields['upload_preset'] = uploadPreset
       ..fields['resource_type'] = allowDocuments ? 'raw' : 'image';
 
     if (folder != null && folder.isNotEmpty) {
@@ -192,15 +269,67 @@ class CloudinaryService {
     final streamedResponse = await _client.send(request);
     final response = await http.Response.fromStream(streamedResponse);
 
+    debugPrint(
+      '[CloudinaryService] upload RESPONSE statusCode=${response.statusCode} contentType=${response.headers[HttpHeaders.contentTypeHeader]} body=${response.body}',
+    );
+
     if (response.statusCode >= 200 && response.statusCode < 300) {
       final json = _decodeJson(response.body);
-      return CloudinaryUploadResult.fromJson(json);
+      final result = CloudinaryUploadResult.fromJson(
+        json,
+        uploadedBytes: uploadedFileSize,
+      );
+
+      if (result.secureUrl.isEmpty) {
+        debugPrint(
+          '[CloudinaryService] upload FAILED statusCode=${response.statusCode} error=Cloudinary returned an empty secure_url. body=${response.body}',
+        );
+        throw CloudinaryUploadException(
+          'Cloudinary returned an empty image URL (secure_url missing)',
+          response.statusCode,
+        );
+      }
+
+      if (result.publicId.isEmpty) {
+        debugPrint(
+          '[CloudinaryService] upload FAILED statusCode=${response.statusCode} error=Cloudinary returned an empty public_id. body=${response.body}',
+        );
+        throw CloudinaryUploadException(
+          'Cloudinary returned an empty public_id',
+          response.statusCode,
+        );
+      }
+
+      if (result.bytes <= 0) {
+        debugPrint(
+          '[CloudinaryService] upload FAILED statusCode=${response.statusCode} error=Cloudinary returned invalid bytes=${result.bytes}. body=${response.body}',
+        );
+        throw CloudinaryUploadException(
+          'Cloudinary returned invalid asset bytes',
+          response.statusCode,
+        );
+      }
+
+      if (result.bytes != result.uploadedBytes) {
+        debugPrint(
+          '[CloudinaryService] upload WARNING cloudinaryBytes=${result.bytes} uploadedBytes=${result.uploadedBytes} publicId=${result.publicId} (compression/transformation may explain this)',
+        );
+      }
+
+      debugPrint(
+        '[CloudinaryService] upload SUCCESS statusCode=${response.statusCode} public_id=${result.publicId} existing=${result.existing?.toString() ?? 'null'} version=${result.version?.toString() ?? 'null'} bytes=${result.bytes} etag=${result.etag ?? 'null'} asset_id=${result.assetId ?? 'null'} display_name=${result.displayName ?? 'null'} format=${result.format} uploadedBytes=${result.uploadedBytes} originalFilename=${result.originalFilename ?? 'null'} secure_url=${result.secureUrl}',
+      );
+      return result;
     }
 
     final errorBody = _decodeJson(response.body);
     final errorMessage = errorBody['error']?['message'] ??
         errorBody['message'] ??
         'Upload failed with status ${response.statusCode}';
+
+    debugPrint(
+      '[CloudinaryService] upload FAILED statusCode=${response.statusCode} errorMessage=$errorMessage',
+    );
 
     throw CloudinaryUploadException(errorMessage.toString(), response.statusCode);
   }
@@ -214,89 +343,14 @@ class CloudinaryService {
 
   Map<String, dynamic> _decodeJson(String body) {
     try {
-      return _parseJson(body);
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+      return <String, dynamic>{};
     } catch (_) {
       return <String, dynamic>{};
     }
-  }
-
-  Map<String, dynamic> _parseJson(String body) {
-    final result = <String, dynamic>{};
-    final trimmed = body.trim();
-    if (!trimmed.startsWith('{')) return result;
-
-    int depth = 0;
-    String? currentKey;
-    StringBuffer currentValue = StringBuffer();
-    bool inString = false;
-    bool escapeNext = false;
-
-    for (int i = 0; i < trimmed.length; i++) {
-      final ch = trimmed[i];
-
-      if (escapeNext) {
-        currentValue.write(ch);
-        escapeNext = false;
-        continue;
-      }
-
-      if (ch == '\\' && inString) {
-        escapeNext = true;
-        currentValue.write(ch);
-        continue;
-      }
-
-      if (ch == '"') {
-        inString = !inString;
-        if (!inString && currentKey == null) {
-          currentKey = currentValue.toString().trim();
-          currentValue.clear();
-        } else if (!inString && currentKey != null) {
-          result[currentKey] = _coerceValue(currentValue.toString().trim());
-          currentKey = null;
-          currentValue.clear();
-        } else {
-          currentValue.write(ch);
-        }
-        continue;
-      }
-
-      if (!inString) {
-        if (ch == '{' || ch == '[') depth++;
-        if (ch == '}' || ch == ']') depth--;
-        if (ch == ',' && depth == 0 && currentKey != null) {
-          result[currentKey] = _coerceValue(currentValue.toString().trim());
-          currentKey = null;
-          currentValue.clear();
-        } else if (ch == ':' && depth == 0) {
-          continue;
-        } else if (depth == 0 && ch != ' ' && ch != '\t' && ch != '\n' && ch != '\r') {
-          currentValue.write(ch);
-        }
-        continue;
-      }
-
-      currentValue.write(ch);
-    }
-
-    if (currentKey != null && currentValue.isNotEmpty) {
-      result[currentKey] = _coerceValue(currentValue.toString().trim());
-    }
-
-    return result;
-  }
-
-  dynamic _coerceValue(String value) {
-    if (value.isEmpty) return '';
-    if (value.startsWith('"') && value.endsWith('"')) {
-      return value.substring(1, value.length - 1);
-    }
-    if (value == 'true') return true;
-    if (value == 'false') return false;
-    if (value == 'null') return null;
-    if (int.tryParse(value) != null) return int.parse(value);
-    if (double.tryParse(value) != null) return double.parse(value);
-    return value;
   }
 
   http.MediaType _mediaTypeFromMime(String mimeType) {

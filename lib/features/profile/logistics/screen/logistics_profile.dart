@@ -30,8 +30,11 @@ class _DriverProfileView extends StatefulWidget {
 
 class _DriverProfileViewState extends State<_DriverProfileView> {
   void _onImagePicked(String newPath) async {
+    if (!context.mounted) return;
+    dark.showProfileUploadLoading(context);
     final viewModel = Provider.of<LogisticsProfileViewModel>(context, listen: false);
     final success = await viewModel.updateProfileImage(newPath);
+    if (mounted) Navigator.pop(context);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -269,6 +272,7 @@ class _DriverProfileViewState extends State<_DriverProfileView> {
         ? profile!.vehicleType
         : 'KYC Pending';
     final address = (profile?.address.isNotEmpty ?? false) ? profile!.address : '';
+    final avatarInitials = dark.computeProfileInitials(displayName);
 
     return Scaffold(
       backgroundColor: dark.DarkProfileTheme.bgDark,
@@ -303,8 +307,10 @@ class _DriverProfileViewState extends State<_DriverProfileView> {
               ),
             ),
             dark.DarkBannerCard(
-              avatarPath: hasImage ? profile.profileImage : null,
+              avatarPath: null,
               avatarUrl: hasImage ? profile.profileImage : null,
+              initials: avatarInitials,
+              cacheVersion: viewModel.profileImageVersion,
               name: displayName.isNotEmpty ? displayName : '',
               role: role,
               location: address,

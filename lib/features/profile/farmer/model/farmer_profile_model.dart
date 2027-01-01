@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../../../shared/models/user_profile_model.dart';
+
 class FarmerProfileModel {
   final String uid;
   final String firstName;
@@ -79,7 +81,7 @@ class FarmerProfileModel {
       district: map['district'] ?? '',
       municipality: map['municipality'] ?? '',
       wardNumber: map['wardNumber'] ?? '',
-      profileImage: map['profileImage'] ?? '',
+      profileImage: readProfileImageUrl(map),
       farmName: map['farmName'] ?? '',
       totalLandArea: map['totalLandArea'] ?? map['landArea'] ?? '',
       farmingExperience: map['farmingExperience'] ?? map['experience'] ?? '',

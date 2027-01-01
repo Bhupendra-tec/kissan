@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../../../shared/models/user_profile_model.dart';
+
 class LogisticsProfileModel {
   final String uid;
   final String fullName;
@@ -58,17 +60,24 @@ class LogisticsProfileModel {
     this.createdAt,
   });
 
-  factory LogisticsProfileModel.fromMap(Map<String, dynamic> map, String documentId) {
+  factory LogisticsProfileModel.fromMap(
+    Map<String, dynamic> map,
+    String documentId,
+  ) {
     var rawRoutes = map['serviceRoutes'];
     List<Map<String, dynamic>> parsedRoutes = [];
     if (rawRoutes is List) {
-      parsedRoutes = rawRoutes.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      parsedRoutes = rawRoutes
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
     }
 
     var rawRates = map['freightRates'];
     List<Map<String, dynamic>> parsedRates = [];
     if (rawRates is List) {
-      parsedRates = rawRates.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      parsedRates = rawRates
+          .map((e) => Map<String, dynamic>.from(e as Map))
+          .toList();
     }
 
     return LogisticsProfileModel(
@@ -81,7 +90,7 @@ class LogisticsProfileModel {
       district: map['district'] ?? '',
       municipality: map['municipality'] ?? '',
       wardNumber: map['wardNumber'] ?? '',
-      profileImage: map['profileImage'] ?? '',
+      profileImage: readProfileImageUrl(map),
       vehicleType: map['vehicleType'] ?? '',
       plateNumber: map['plateNumber'] ?? '',
       temperatureControl: map['temperatureControl'] ?? '',

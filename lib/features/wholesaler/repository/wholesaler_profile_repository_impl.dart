@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../model/wholesaler_profile_model.dart';
 import 'wholesaler_profile_repository.dart';
+import '../../../core/services/profile_image_service.dart';
 
 class WholesalerProfileRepositoryImpl implements WholesalerProfileRepository {
   final FirebaseFirestore _firestore;
@@ -53,12 +56,10 @@ class WholesalerProfileRepositoryImpl implements WholesalerProfileRepository {
   }
 
   @override
-  Future<void> updateProfileImage(String uid, String imagePath) async {
+  Future<String> updateProfileImage(String uid, String imagePath) async {
     try {
-      await _firestore.collection('users').doc(uid).update({
-        'profileImage': imagePath,
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
+      final service = ProfileImageService();
+      return await service.uploadAndSaveProfileImage(File(imagePath), uid);
     } catch (e) {
       throw Exception('Failed to update profile image: $e');
     }

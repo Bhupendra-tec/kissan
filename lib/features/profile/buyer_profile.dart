@@ -1,3 +1,7 @@
+import 'dart:io';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +10,7 @@ import '../authentication/screens/change_password_screen.dart';
 import '../authentication/screens/auth_wrapper.dart';
 import '../../shared/models/user_profile_model.dart';
 import '../../shared/widgets/dark_profile_components.dart';
+import '../../../core/services/profile_image_service.dart';
 
 /// Buyer Profile Screen using reusable components from dark_profile_components.dart & user_profile_model.dart
 /// Adds missing Buyer-specific components: Preferences Card & Activity Grid
@@ -20,6 +25,7 @@ class BuyerProfilePage extends StatefulWidget {
 
 class _BuyerProfilePageState extends State<BuyerProfilePage> {
   late UserProfileData _profile;
+  final ProfileImageService _imageService = ProfileImageService();
 
   // Buyer Specific Preferences State
   String _preferredProducts = 'Vegetables, Fruits, Dairy';
@@ -31,6 +37,7 @@ class _BuyerProfilePageState extends State<BuyerProfilePage> {
   int _savedItemsCount = 5;
   int _followedFarmersCount = 12;
   int _priceAlertsCount = 3;
+  int _profileImageVersion = 0;
 
   @override
   void initState() {
@@ -58,19 +65,82 @@ class _BuyerProfilePageState extends State<BuyerProfilePage> {
           followersCount: 5, // Favorites
           transactionsCount: 49, // Rating (4.9)
         );
+    _loadProfileImage();
   }
 
-  /// Interactive ImagePicker callback handler
-  void _onImagePicked(String newPath) {
-    setState(() {
-      _profile = _profile.copyWith(avatarPath: newPath);
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Buyer profile picture updated!'),
-        backgroundColor: DarkProfileTheme.primaryGreen,
-      ),
-    );
+  /// Loads the saved profile picture URL from Firestore so it persists across
+  /// app restarts and re-login.
+  Future<void> _loadProfileImage() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .get();
+      if (doc.exists && doc.data() != null && mounted) {
+        final imageUrl = readProfileImageUrl(doc.data()!);
+        if (imageUrl.isNotEmpty) {
+          setState(() {
+            _profile = _profile.copyWith(avatarUrl: imageUrl);
+          });
+        }
+      }
+    } catch (_) {
+      // Keep the default avatar if the profile picture cannot be loaded.
+    }
+  }
+
+  /// Interactive ImagePicker callback handler. Uploads to Cloudinary and
+  /// persists the URL in the buyer's Firestore document.
+  void _onImagePicked(String newPath) async {
+    if (!context.mounted) return;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No authenticated user found.'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+      return;
+    }
+
+    showProfileUploadLoading(context);
+
+    String? newUrl;
+    try {
+      newUrl = await _imageService.uploadAndSaveProfileImage(
+        File(newPath),
+        uid,
+      );
+    } catch (e) {
+      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to update profile picture: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+      return;
+    }
+    if (mounted) Navigator.pop(context);
+    if (mounted) {
+      setState(() {
+        _profile = _profile.copyWith(avatarUrl: newUrl);
+        _profileImageVersion++;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Buyer profile picture updated!'),
+          backgroundColor: DarkProfileTheme.primaryGreen,
+        ),
+      );
+    }
   }
 
   /// Interactive Edit Profile modal bottom sheet
@@ -317,6 +387,7 @@ class _BuyerProfilePageState extends State<BuyerProfilePage> {
   Widget build(BuildContext context) {
     final locationString =
         '${_profile.province} / ${_profile.district} / ${_profile.municipality}';
+    final avatarInitials = computeProfileInitials(_profile.fullName);
 
     return Scaffold(
       backgroundColor: DarkProfileTheme.bgDark,
@@ -461,6 +532,8 @@ class _BuyerProfilePageState extends State<BuyerProfilePage> {
               DarkBannerCard(
                 avatarPath: _profile.avatarPath,
                 avatarUrl: _profile.avatarUrl,
+                initials: avatarInitials,
+                cacheVersion: _profileImageVersion,
                 name: _profile.fullName,
                 role: _profile.role,
                 location: _profile.address,

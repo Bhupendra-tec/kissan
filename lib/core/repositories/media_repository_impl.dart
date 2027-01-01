@@ -10,17 +10,32 @@ class MediaRepositoryImpl implements MediaRepository {
       : _cloudinaryService = cloudinaryService ?? CloudinaryService();
 
   @override
+  Future<CloudinaryUploadResult> uploadImageResult({
+    required File file,
+    String? folder,
+    String? publicId,
+    void Function(double progress)? onProgress,
+  }) {
+    return _cloudinaryService.uploadFile(
+      file,
+      folder: folder,
+      publicId: publicId,
+      allowDocuments: false,
+      onProgress: onProgress,
+    );
+  }
+
+  @override
   Future<String> uploadImage({
     required File file,
     String? folder,
     String? publicId,
     void Function(double progress)? onProgress,
   }) async {
-    final result = await _cloudinaryService.uploadFile(
-      file,
+    final result = await uploadImageResult(
+      file: file,
       folder: folder,
       publicId: publicId,
-      allowDocuments: false,
       onProgress: onProgress,
     );
     return result.secureUrl;

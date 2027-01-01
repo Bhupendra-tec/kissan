@@ -10,8 +10,13 @@ class ApiConfig {
 
   static const String kycSubmitEndpoint = '/api/kyc/submit';
 
+  static const String profileDeleteImageEndpoint = '/api/profile/delete-image';
+
   static Uri get kycUploadSignatureUri =>
       Uri.parse('$baseUrl$kycUploadSignatureEndpoint');
 
   static Uri get kycSubmitUri => Uri.parse('$baseUrl$kycSubmitEndpoint');
+
+  static Uri get profileDeleteImageUri =>
+      Uri.parse('$baseUrl$profileDeleteImageEndpoint');
 }

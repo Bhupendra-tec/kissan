@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../../shared/models/user_profile_model.dart';
+
 class WholesalerProfileModel {
   final String uid;
   final String fullName;
@@ -9,6 +11,7 @@ class WholesalerProfileModel {
   final String province;
   final String district;
   final String profileImage;
+  final String profileImageUrl;
 
   // Optional / Future KYC fields (empty if not available yet)
   final String companyName;
@@ -30,6 +33,7 @@ class WholesalerProfileModel {
     required this.province,
     required this.district,
     required this.profileImage,
+    this.profileImageUrl = '',
     required this.companyName,
     required this.registrationNumber,
     required this.panNumber,
@@ -40,10 +44,16 @@ class WholesalerProfileModel {
     this.createdAt,
   });
 
+  /// The Cloudinary URL saved for this user. Falls back to [profileImage]
+  /// for documents created before the `profileImageUrl` field was used.
+  String get effectiveProfileImageUrl =>
+      profileImageUrl.isNotEmpty ? profileImageUrl : profileImage;
+
   factory WholesalerProfileModel.fromMap(
     Map<String, dynamic> map,
     String documentId,
   ) {
+    final imageUrl = readProfileImageUrl(map);
     return WholesalerProfileModel(
       uid: documentId,
       fullName: map['fullName'] ?? '',
@@ -52,7 +62,8 @@ class WholesalerProfileModel {
       address: map['address'] ?? '',
       province: map['province'] ?? '',
       district: map['district'] ?? '',
-      profileImage: map['profileImage'] ?? '',
+      profileImage: imageUrl,
+      profileImageUrl: imageUrl,
       companyName: map['companyName'] ?? map['firmName'] ?? '',
       registrationNumber:
           map['registrationNumber'] ?? map['registrationNo'] ?? '',
@@ -73,7 +84,8 @@ class WholesalerProfileModel {
       'address': address,
       'province': province,
       'district': district,
-      'profileImage': profileImage,
+       'profileImage': profileImage,
+       'profileImageUrl': profileImageUrl.isNotEmpty ? profileImageUrl : profileImage,
       'companyName': companyName,
       'registrationNumber': registrationNumber,
       'panNumber': panNumber,
@@ -93,6 +105,7 @@ class WholesalerProfileModel {
     String? province,
     String? district,
     String? profileImage,
+    String? profileImageUrl,
     String? companyName,
     String? registrationNumber,
     String? panNumber,
@@ -110,6 +123,7 @@ class WholesalerProfileModel {
       province: province ?? this.province,
       district: district ?? this.district,
       profileImage: profileImage ?? this.profileImage,
+      profileImageUrl: profileImageUrl ?? this.profileImageUrl,
       companyName: companyName ?? this.companyName,
       registrationNumber: registrationNumber ?? this.registrationNumber,
       panNumber: panNumber ?? this.panNumber,

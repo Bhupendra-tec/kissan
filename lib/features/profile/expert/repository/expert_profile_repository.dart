@@ -9,5 +9,5 @@ abstract class ExpertProfileRepository {
 
   Future<void> updateProfile(String uid, Map<String, dynamic> data);
 
-  Future<void> updateProfileImage(String uid, String imagePath);
+  Future<String> updateProfileImage(String uid, String imagePath);
 }

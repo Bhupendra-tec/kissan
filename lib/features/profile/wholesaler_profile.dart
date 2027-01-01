@@ -39,11 +39,14 @@ class _WholesalerProfileView extends StatefulWidget {
 class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
   /// Interactive ImagePicker callback handler
   void _onImagePicked(String newPath) async {
+    if (!context.mounted) return;
+    showProfileUploadLoading(context);
     final viewModel = Provider.of<WholesalerProfileViewModel>(
       context,
       listen: false,
     );
     final success = await viewModel.updateProfileImage(newPath);
+    if (mounted) Navigator.pop(context);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -280,8 +283,8 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
       );
     }
 
-    final hasImage =
-        profile?.profileImage != null && profile!.profileImage.isNotEmpty;
+    final imageUrl = profile?.effectiveProfileImageUrl ?? '';
+    final hasImage = imageUrl.isNotEmpty;
 
     final profileData = UserProfileData(
       id: profile?.uid ?? '',
@@ -302,13 +305,15 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
       accountCreated: profile?.createdAt != null
           ? '${profile!.createdAt!.day}/${profile.createdAt!.month}/${profile.createdAt!.year}'
           : 'Recently',
-      avatarPath: hasImage ? profile.profileImage : null,
-      avatarUrl: hasImage ? profile.profileImage : null,
+      avatarPath: null,
+      avatarUrl: hasImage ? imageUrl : null,
       cropsCount: profile?.annualIntake.toInt() ?? 0,
       followersCount: profile?.totalDeals.toInt() ?? 0,
       transactionsCount: profile?.trustScore.toInt() ?? 0,
       isVerified: (profile?.registrationNumber.isNotEmpty ?? false),
     );
+
+    final avatarInitials = computeProfileInitials(profile?.fullName);
 
     return Scaffold(
       backgroundColor: DarkProfileTheme.bgDark,
@@ -453,6 +458,8 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
               DarkBannerCard(
                 avatarPath: profileData.avatarPath,
                 avatarUrl: profileData.avatarUrl,
+                initials: avatarInitials,
+                cacheVersion: viewModel.profileImageVersion,
                 name: profileData.fullName.isNotEmpty
                     ? profileData.fullName
                     : 'Wholesaler Partner',
@@ -503,9 +510,11 @@ class _WholesalerProfileViewState extends State<_WholesalerProfileView> {
                           DarkProfileAvatar(
                             avatarPath: profileData.avatarPath,
                             avatarUrl: profileData.avatarUrl,
+                            initials: avatarInitials,
                             size: 34,
                             isEditable: true,
                             onImagePicked: _onImagePicked,
+                            cacheVersion: viewModel.profileImageVersion,
                           ),
                           const SizedBox(width: 8),
                           const Icon(

@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -17,6 +19,60 @@ class DarkProfileTheme {
   static const Color dividerDark = Color(0xFF263229);
 }
 
+/// Shows a square, centered loading overlay with a blurred background and green spinner.
+Future<T?> showProfileUploadLoading<T>(BuildContext context) {
+  return showDialog<T>(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+      child: Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: 100,
+            minHeight: 100,
+            maxWidth: 100,
+            maxHeight: 100,
+          ),
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.85),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Center(
+              child: CircularProgressIndicator(
+                strokeWidth: 3,
+                color: DarkProfileTheme.primaryGreen,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Computes display initials (up to 2 chars) from a full name.
+String computeProfileInitials(String? fullName) {
+  if (fullName == null || fullName.trim().isEmpty) return 'KA';
+  final parts = fullName.trim().split(RegExp(r'\s+'));
+  if (parts.length == 1) {
+    return parts.first.isNotEmpty
+        ? parts.first.substring(0, 1).toUpperCase()
+        : 'KA';
+  }
+  final first = parts.first.isNotEmpty
+      ? parts.first.substring(0, 1).toUpperCase()
+      : '';
+  final last = parts.last.isNotEmpty
+      ? parts.last.substring(0, 1).toUpperCase()
+      : '';
+  return (first + last).isNotEmpty ? (first + last) : 'KA';
+}
+
 /// Reusable & Reactive Profile Avatar Component with Integrated ImagePicker.
 /// Supports Device Storage / Camera picking, Local File Preview, Network URL, and Initials Fallback.
 class DarkProfileAvatar extends StatelessWidget {
@@ -26,6 +82,7 @@ class DarkProfileAvatar extends StatelessWidget {
   final double size;
   final bool isEditable;
   final Function(String path)? onImagePicked;
+  final int? cacheVersion;
 
   const DarkProfileAvatar({
     super.key,
@@ -35,6 +92,7 @@ class DarkProfileAvatar extends StatelessWidget {
     this.size = 76,
     this.isEditable = true,
     this.onImagePicked,
+    this.cacheVersion,
   });
 
   Future<void> _pickImage(BuildContext context, ImageSource source) async {
@@ -116,20 +174,24 @@ class DarkProfileAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final localPath = _resolveLocalPath();
+    final networkUrl = _resolveNetworkUrl();
+
     Widget imageWidget;
 
-    if (avatarPath != null &&
-        avatarPath!.isNotEmpty &&
-        File(avatarPath!).existsSync()) {
+    if (localPath != null) {
       imageWidget = Image.file(
-        File(avatarPath!),
+        File(localPath),
         fit: BoxFit.cover,
         width: size,
         height: size,
       );
-    } else if (avatarUrl != null && avatarUrl!.isNotEmpty) {
+    } else if (networkUrl != null && networkUrl.isNotEmpty) {
+      final resolvedUrl = cacheVersion != null
+          ? _withCacheBust(networkUrl, cacheVersion!)
+          : networkUrl;
       imageWidget = Image.network(
-        avatarUrl!,
+        resolvedUrl,
         fit: BoxFit.cover,
         width: size,
         height: size,
@@ -182,6 +244,43 @@ class DarkProfileAvatar extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String? _resolveLocalPath() {
+    for (final candidate in [avatarPath, avatarUrl]) {
+      if (candidate == null || candidate.isEmpty) continue;
+      if (_isNetworkUrl(candidate)) continue;
+      if (File(candidate).existsSync()) return candidate;
+    }
+    return null;
+  }
+
+  String? _resolveNetworkUrl() {
+    for (final candidate in [avatarUrl, avatarPath]) {
+      if (candidate != null &&
+          candidate.isNotEmpty &&
+          _isNetworkUrl(candidate)) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
+  static bool _isNetworkUrl(String value) {
+    final uri = Uri.tryParse(value);
+    return uri != null &&
+        uri.hasScheme &&
+        (uri.scheme == 'http' || uri.scheme == 'https');
+  }
+
+  static String _withCacheBust(String url, int version) {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return url;
+    final queryParameters = Map<String, List<String>>.from(
+      uri.queryParametersAll,
+    );
+    queryParameters['v'] = [version.toString()];
+    return uri.replace(queryParameters: queryParameters).toString();
   }
 
   Widget _buildFallbackAvatar() {
@@ -262,6 +361,7 @@ class DarkBannerCard extends StatelessWidget {
   final VoidCallback onEditPressed;
   final Function(String path)? onImagePicked;
   final List<StatItem> stats;
+  final int? cacheVersion;
 
   const DarkBannerCard({
     super.key,
@@ -275,6 +375,7 @@ class DarkBannerCard extends StatelessWidget {
     required this.onEditPressed,
     this.onImagePicked,
     required this.stats,
+    this.cacheVersion,
   });
 
   @override
@@ -328,6 +429,7 @@ class DarkBannerCard extends StatelessWidget {
                       initials: initials,
                       onImagePicked: onImagePicked,
                       size: 78,
+                      cacheVersion: cacheVersion,
                     ),
                     const SizedBox(width: 14),
                     // Name & Details

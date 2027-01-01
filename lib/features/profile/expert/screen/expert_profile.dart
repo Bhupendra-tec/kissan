@@ -31,8 +31,11 @@ class _VetProfileView extends StatefulWidget {
 
 class _VetProfileViewState extends State<_VetProfileView> {
   void _onImagePicked(String newPath) async {
+    if (!context.mounted) return;
+    dark.showProfileUploadLoading(context);
     final viewModel = Provider.of<ExpertProfileViewModel>(context, listen: false);
     final success = await viewModel.updateProfileImage(newPath);
+    if (mounted) Navigator.pop(context);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -365,8 +368,10 @@ class _VetProfileViewState extends State<_VetProfileView> {
               ),
             ),
             dark.DarkBannerCard(
-              avatarPath: hasImage ? profile.profileImage : null,
+              avatarPath: null,
               avatarUrl: hasImage ? profile.profileImage : null,
+              initials: dark.computeProfileInitials(displayName.isNotEmpty ? 'Dr. $displayName' : ''),
+              cacheVersion: viewModel.profileImageVersion,
               name: displayName.isNotEmpty ? 'Dr. $displayName' : '',
               role: profile?.professionalTitle ?? '',
               location: profile?.address != null && profile!.address.isNotEmpty ? profile.address : '',
@@ -377,7 +382,6 @@ class _VetProfileViewState extends State<_VetProfileView> {
                 dark.StatItem(icon: Icons.workspace_premium, value: '${profile?.experienceYears ?? 0} वर्ष', label: 'अनुभव'),
                 dark.StatItem(icon: Icons.forum_outlined, value: '${profile?.consultationCount ?? 0}', label: 'परामर्श'),
               ],
-              initials: displayName.isNotEmpty ? displayName[0] : 'EX',
             ),
             const SizedBox(height: 16),
 

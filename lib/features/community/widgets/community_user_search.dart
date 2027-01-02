@@ -1,4 +1,10 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+
+import '../screens/user_profile_detail_screen.dart';
 
 const _kGreen = Color(0xFF15963F);
 const _kCard = Color(0xFFFFFFFF);
@@ -6,70 +12,6 @@ const _kBorder = Color(0xFFE6ECE8);
 const _kMuted = Color(0xFF7A8A80);
 const _kDark = Color(0xFF1A1A1A);
 
-/// A single KYC-verified community member discoverable through the people
-/// search. In a production app this would come from a user directory
-/// backend; here it is a small in-memory directory so the search works
-/// without Firebase and without touching any other feature.
-class CommunityVerifiedUser {
-  const CommunityVerifiedUser({
-    required this.id,
-    required this.name,
-    required this.role,
-    this.avatarUrl,
-  });
-
-  final String id;
-  final String name;
-  final String role;
-  final String? avatarUrl;
-}
-
-/// In-memory directory of KYC-verified community members.
-final List<CommunityVerifiedUser> kCommunityVerifiedUsers = const [
-  CommunityVerifiedUser(
-    id: 'usr_001',
-    name: 'Ram Bahadur Thapa',
-    role: 'Farmer',
-    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80',
-  ),
-  CommunityVerifiedUser(
-    id: 'usr_002',
-    name: 'Sita Devkota',
-    role: 'Buyer',
-    avatarUrl: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&auto=format&fit=crop&q=80',
-  ),
-  CommunityVerifiedUser(
-    id: 'usr_003',
-    name: 'Hari Prasad Sharma',
-    role: 'Wholesaler',
-    avatarUrl: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400&auto=format&fit=crop&q=80',
-  ),
-  CommunityVerifiedUser(
-    id: 'usr_004',
-    name: 'Gita Tamang',
-    role: 'Vet / Agriculture Expert',
-    avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80',
-  ),
-  CommunityVerifiedUser(
-    id: 'usr_005',
-    name: 'Bikash Gurung',
-    role: 'Logistic Provider',
-    avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400&auto=format&fit=crop&q=80',
-  ),
-  CommunityVerifiedUser(
-    id: 'usr_006',
-    name: 'Mina Rai',
-    role: 'Farmer',
-    avatarUrl: 'https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=400&auto=format&fit=crop&q=80',
-  ),
-];
-
-/// People search for the community feed.
-///
-/// Shows only KYC-verified users whose name matches the typed query. The
-/// search field sits at the top and matching results drop down in a
-/// contained card directly below it, so they never blend with the feed
-/// posts underneath.
 class CommunityUserSearch extends StatefulWidget {
   const CommunityUserSearch({super.key});
 
@@ -79,33 +21,143 @@ class CommunityUserSearch extends StatefulWidget {
 
 class _CommunityUserSearchState extends State<CommunityUserSearch> {
   final _ctrl = TextEditingController();
-  List<CommunityVerifiedUser> _matches = const [];
+
+  Timer? _debounce;
+  List<QueryDocumentSnapshot<Map<String, dynamic>>> _matches = [];
+
+  bool _isLoading = false;
+  String? _error;
+  int _searchVersion = 0;
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _ctrl.dispose();
     super.dispose();
   }
 
   void _filter(String query) {
-    final q = query.trim().toLowerCase();
+    _debounce?.cancel();
+
+    if (query.trim().isEmpty) {
+      _searchVersion++;
+
+      setState(() {
+        _matches = [];
+        _isLoading = false;
+        _error = null;
+      });
+      return;
+    }
+
     setState(() {
-      _matches = q.isEmpty
-          ? <CommunityVerifiedUser>[]
-          : kCommunityVerifiedUsers
-                .where((u) => u.name.toLowerCase().startsWith(q))
-                .toList();
+      _isLoading = true;
+      _error = null;
+      _matches = [];
     });
+
+    _debounce = Timer(
+      const Duration(milliseconds: 300),
+      () => _loadMatches(query.trim()),
+    );
   }
 
-  void _pick(CommunityVerifiedUser user) {
-    setState(() {
-      _ctrl.text = user.name;
-      _matches = <CommunityVerifiedUser>[];
-    });
+  Future<void> _loadMatches(String query) async {
+    final version = ++_searchVersion;
+    final normalizedQuery = query.toLowerCase();
+
+    try {
+      final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+
+      final snapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .where('kycStatus', isEqualTo: 'approved')
+          .limit(200)
+          .get();
+
+      if (!mounted || version != _searchVersion) return;
+
+      final results = snapshot.docs.where((doc) {
+        final data = doc.data();
+
+        final name = (data['fullName'] ?? '').toString().toLowerCase();
+        final accountStatus = (data['accountStatus'] ?? '').toString();
+
+        return doc.id != currentUserId &&
+            accountStatus == 'active' &&
+            name.contains(normalizedQuery);
+      }).toList();
+
+      results.sort((a, b) {
+        final nameA = (a.data()['fullName'] ?? '').toString().toLowerCase();
+        final nameB = (b.data()['fullName'] ?? '').toString().toLowerCase();
+
+        final startsA = nameA.startsWith(normalizedQuery);
+        final startsB = nameB.startsWith(normalizedQuery);
+
+        if (startsA != startsB) {
+          return startsA ? -1 : 1;
+        }
+
+        return nameA.compareTo(nameB);
+      });
+
+      setState(() {
+        _matches = results;
+        _isLoading = false;
+      });
+    } catch (error) {
+      debugPrint('Community user search failed: $error');
+
+      if (!mounted || version != _searchVersion) return;
+
+      setState(() {
+        _matches = [];
+        _isLoading = false;
+        _error = 'Could not search users. Please try again.';
+      });
+    }
   }
 
-  bool get _showResults => _matches.isNotEmpty || _ctrl.text.trim().isNotEmpty;
+  String _roleLabel(dynamic role) {
+    switch (role?.toString()) {
+      case 'farmer':
+        return 'Farmer';
+      case 'buyer':
+        return 'Buyer';
+      case 'wholesaler':
+        return 'Wholesaler';
+      case 'vet':
+        return 'Vet / Agriculture Expert';
+      case 'logisticProvider':
+        return 'Logistic Provider';
+      default:
+        return 'Kissan Member';
+    }
+  }
+
+  void _openProfile(QueryDocumentSnapshot<Map<String, dynamic>> user) {
+    final userId = user.id;
+
+    _debounce?.cancel();
+    _searchVersion++;
+
+    setState(() {
+      _ctrl.clear();
+      _matches = [];
+      _isLoading = false;
+      _error = null;
+    });
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => UserProfileDetailScreen(userId: userId),
+      ),
+    );
+  }
+
+  bool get _showResults => _ctrl.text.trim().isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -159,67 +211,97 @@ class _CommunityUserSearchState extends State<CommunityUserSearch> {
             borderRadius: BorderRadius.circular(12),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 260),
-              child: _matches.isEmpty
-                  ? const SizedBox(
-                      height: 56,
-                      child: Center(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            'No user found',
-                            style: TextStyle(fontSize: 13, color: _kMuted),
-                          ),
-                        ),
-                      ),
-                    )
-                  : ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: _matches.length,
-                      itemBuilder: (_, i) {
-                        final user = _matches[i];
-                        return ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 2,
-                          ),
-                          leading: CircleAvatar(
-                            radius: 20,
-                            backgroundColor: Colors.grey.shade300,
-                            backgroundImage: user.avatarUrl != null
-                                ? NetworkImage(user.avatarUrl!)
-                                : null,
-                            child: user.avatarUrl == null
-                                ? const Icon(
-                                    Icons.person,
-                                    color: _kGreen,
-                                    size: 22,
-                                  )
-                                : null,
-                          ),
-                          title: Text(
-                            user.name,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: _kDark,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          subtitle: Text(
-                            user.role,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: _kMuted,
-                            ),
-                          ),
-                          onTap: () => _pick(user),
-                        );
-                      },
-                    ),
+              child: _buildResults(),
             ),
           ),
       ],
+    );
+  }
+
+  Widget _buildResults() {
+    if (_isLoading) {
+      return const SizedBox(
+        height: 64,
+        child: Center(
+          child: CircularProgressIndicator(color: _kGreen, strokeWidth: 2),
+        ),
+      );
+    }
+
+    if (_error != null) {
+      return SizedBox(
+        height: 64,
+        child: Center(
+          child: Text(
+            _error!,
+            style: const TextStyle(fontSize: 13, color: _kMuted),
+          ),
+        ),
+      );
+    }
+
+    if (_matches.isEmpty) {
+      return const SizedBox(
+        height: 56,
+        child: Center(
+          child: Text(
+            'No verified user found',
+            style: TextStyle(fontSize: 13, color: _kMuted),
+          ),
+        ),
+      );
+    }
+
+    return ListView.builder(
+      shrinkWrap: true,
+      itemCount: _matches.length,
+      itemBuilder: (context, index) {
+        final user = _matches[index];
+        final data = user.data();
+
+        final name = (data['fullName'] ?? 'Kissan Member').toString();
+        final role = _roleLabel(data['role']);
+        final imageUrl = (data['profileImage'] ?? '').toString().trim();
+
+        return ListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 2,
+          ),
+          leading: CircleAvatar(
+            radius: 20,
+            backgroundColor: Colors.grey.shade300,
+            child: imageUrl.isEmpty
+                ? const Icon(Icons.person, color: _kGreen, size: 22)
+                : ClipOval(
+                    child: Image.network(
+                      imageUrl,
+                      width: 40,
+                      height: 40,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          const Icon(Icons.person, color: _kGreen, size: 22),
+                    ),
+                  ),
+          ),
+          title: Text(
+            name,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: _kDark,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: Text(
+            role,
+            style: const TextStyle(fontSize: 12, color: _kMuted),
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded, color: _kMuted),
+          onTap: () => _openProfile(user),
+        );
+      },
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../shared/state/profile_avatar_store.dart';
 import '../../kyc/shared/theme/kyc_theme.dart';
@@ -8,6 +9,10 @@ import '../../kyc/shared/widgets/kyc_alert_banner.dart';
 import '../../kyc/shared/widgets/kyc_dialog.dart';
 import '../models/logistics_session.dart';
 import '../../kyc/shared/screens/universal_kyc_screen.dart';
+import '../../authentication/presentation/providers/auth_provider.dart';
+import '../models/delivery_request_model.dart';
+import '../models/logistics_settlement_model.dart';
+import '../viewmodel/logistics_dashboard_viewmodel.dart';
 
 class _C {
   static const bg = Color(0xFFF8FAF9);
@@ -25,20 +30,31 @@ class _C {
   static const blue = Color(0xFF1565C0);
 }
 
-class TransporterDashboardPage extends StatefulWidget {
+class TransporterDashboardPage extends StatelessWidget {
   const TransporterDashboardPage({super.key});
 
   @override
-  State<TransporterDashboardPage> createState() =>
-      _TransporterDashboardPageState();
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<LogisticsDashboardViewModel>(
+      create: (_) => LogisticsDashboardViewModel(),
+      child: const _TransporterDashboardView(),
+    );
+  }
 }
 
-class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
+class _TransporterDashboardView extends StatefulWidget {
+  const _TransporterDashboardView();
+
+  @override
+  State<_TransporterDashboardView> createState() =>
+      _TransporterDashboardViewState();
+}
+
+class _TransporterDashboardViewState extends State<_TransporterDashboardView> {
   bool _online = true;
   late KYCVerificationStatus _status;
   bool _prompted = false;
 
-  /// Name entered on the signup/login page, first letter capitalised.
   String get _displayName {
     final raw = LogisticsSession.instance.user?.name.trim() ?? '';
     final name = raw.isEmpty ? 'Logistics Partner' : raw;
@@ -301,7 +317,18 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = Provider.of<AuthProvider>(context);
+    final userUid = authProvider.appUser?.uid ?? authProvider.firebaseUser?.uid;
+    final vm = Provider.of<LogisticsDashboardViewModel>(context);
+
+    if (userUid != null && userUid.isNotEmpty) {
+      vm.initialize(userUid);
+    }
+
     final isVerified = _status == KYCVerificationStatus.verified;
+    final profileName = (vm.profile?.fullName.isNotEmpty ?? false)
+        ? vm.profile!.fullName
+        : _displayName;
 
     return Scaffold(
       backgroundColor: _C.bg,
@@ -327,12 +354,17 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
                     const SizedBox(height: 16),
 
                     // GREETING & ONLINE PILL
-                    _Greeting(name: _displayName),
+                    _Greeting(name: profileName),
                     const SizedBox(height: 16),
 
                     _ProfileCard(
-                      name: _displayName,
+                      name: profileName,
                       online: _online && isVerified,
+                      vehicleType: vm.profile?.vehicleType,
+                      plateNumber: vm.profile?.plateNumber,
+                      temperatureControl: vm.profile?.temperatureControl,
+                      baseCentre: vm.profile?.baseCentre,
+                      deliveriesCount: vm.profile?.deliveriesCount.toInt(),
                       onToggle: (v) {
                         if (!isVerified) {
                           _showRestrictedActionDialog();
@@ -414,7 +446,7 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
                           iconBg: const Color(0xFFF3E8FF),
                           iconColor: const Color(0xFF7C3AED),
                           title: 'Freight Bids',
-                          subtitle: 'See All (8)',
+                          subtitle: 'See All (${vm.availableLoadsCount})',
                           isRestricted: !isVerified,
                           onTap: () =>
                               _onFeatureTap('Freight Bids', !isVerified),
@@ -422,9 +454,9 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
                       ],
                     ),
                     const SizedBox(height: 20),
-                    const _StatsGrid(),
+                    _StatsGrid(vm: vm),
                     const SizedBox(height: 20),
-                    const _ActiveMissionCard(),
+                    _buildActiveMissionSection(vm),
                     const SizedBox(height: 20),
                     _SectionHeader(
                       title: 'Available Freight Bids',
@@ -435,9 +467,9 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
                             _showRestrictedActionDialog();
                           }
                         },
-                        child: const Text(
-                          'See All (8) →',
-                          style: TextStyle(
+                        child: Text(
+                          'See All (${vm.availableLoadsCount}) →',
+                          style: const TextStyle(
                             color: _C.green,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -446,53 +478,7 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    _BidCard(
-                      title: '3.5 MT Sona Mansuli Paddy',
-                      meta: 'Dry Cereal Grains • Loading Today: 3:00 PM',
-                      from: 'Parsa (Birgunj)',
-                      to: 'Narayanghat',
-                      distance: 'Distance: 98 km • Highway',
-                      price: 'NPR 9,200',
-                      priceLabel: 'Guaranteed Pay',
-                      primaryLabel: 'Accept Bid',
-                      secondaryLabel: 'Counter Rate',
-                      onAccept: () {
-                        if (!isVerified) {
-                          _showRestrictedActionDialog();
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Bid accepted successfully!'),
-                            ),
-                          );
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 10),
-                    _BidCard(
-                      title: '5 MT Seed Potatoes (Highland)',
-                      tag: 'Urgent Local',
-                      from: 'Palung, Makwanpur',
-                      to: 'Balaju',
-                      distance: 'Distance: 24 km • Ghat Road',
-                      price: 'NPR 14,500',
-                      priceLabel: 'Base Offer',
-                      primaryLabel: 'Place Bid (Book)',
-                      showCallIcon: true,
-                      onAccept: () {
-                        if (!isVerified) {
-                          _showRestrictedActionDialog();
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Bid booked successfully!'),
-                            ),
-                          );
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 10),
-                    const _MilkBidCard(),
+                    _buildFreightBidsSection(context, vm, isVerified),
                     const SizedBox(height: 20),
                     const _SectionHeader(
                       title: 'Recent Settlements',
@@ -502,17 +488,7 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    const _SettlementTile(
-                      title: 'Trip #TRIP-8831: Gorkha Agri Hub',
-                      subtitle: 'Yesterday • Credited to NIC Asia A/C',
-                      amount: '+NPR 18,200',
-                    ),
-                    const SizedBox(height: 8),
-                    const _SettlementTile(
-                      title: 'Trip #TRIP-8790: Dumsull Hotel Supply',
-                      subtitle: '14 Oct 2023 • Cleared Receivable',
-                      amount: '+NPR 6,400',
-                    ),
+                    _buildSettlementsSection(vm),
                   ],
                 ),
               ),
@@ -522,11 +498,335 @@ class _TransporterDashboardPageState extends State<TransporterDashboardPage> {
       ),
     );
   }
+
+  Widget _buildActiveMissionSection(LogisticsDashboardViewModel vm) {
+    final mission = vm.activeMission;
+    if (mission == null) {
+      return Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: _C.greenDark,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: const [
+                    Icon(Icons.navigation, color: Colors.white, size: 16),
+                    SizedBox(width: 6),
+                    Text(
+                      'ACTIVE MISSION • LIVE ROUTE',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Text(
+                    'STANDBY',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'No active trip in transit',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Accept available freight bids to start a new mission.',
+              style: TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _C.greenDark,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: const [
+                  Icon(Icons.navigation, color: Colors.white, size: 16),
+                  SizedBox(width: 6),
+                  Text(
+                    'ACTIVE MISSION • LIVE ROUTE',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  'TRIP #${mission.id.substring(0, mission.id.length > 8 ? 8 : mission.id.length).toUpperCase()}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            '${mission.pickupLocation} → ${mission.destinationLocation}',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Icon(Icons.location_on, color: Colors.amber, size: 14),
+              const SizedBox(width: 4),
+              Text(
+                'Cargo: ${mission.title}',
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: 0.65,
+              backgroundColor: Colors.white.withValues(alpha: 0.2),
+              valueColor: const AlwaysStoppedAnimation<Color>(Colors.amber),
+              minHeight: 6,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'In-Transit • En Route',
+                style: TextStyle(color: Colors.white70, fontSize: 11),
+              ),
+              Text(
+                '65% Completed',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFreightBidsSection(
+    BuildContext context,
+    LogisticsDashboardViewModel vm,
+    bool isVerified,
+  ) {
+    if (vm.isBidsLoading) {
+      return Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _C.border),
+        ),
+        child: const Center(
+          child: SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: _C.green,
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (vm.errorMessage != null) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFEF2F2),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFF87171)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.error_outline, color: Color(0xFFDC2626)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                vm.errorMessage!,
+                style: const TextStyle(fontSize: 12, color: Color(0xFF991B1B)),
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.refresh, color: Color(0xFFDC2626)),
+              onPressed: () => vm.refreshData(),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (vm.availableBids.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _C.border),
+        ),
+        child: Column(
+          children: const [
+            Icon(Icons.local_shipping_outlined, size: 36, color: Color(0xFF94A3B8)),
+            SizedBox(height: 8),
+            Text(
+              'No available freight bids',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+                color: Color(0xFF475569),
+              ),
+            ),
+            SizedBox(height: 4),
+            Text(
+              'New freight requests from farmers and wholesalers will appear here in real-time.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: vm.availableBids.map((bid) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10.0),
+          child: _BidCard(
+            title: bid.title,
+            meta: bid.meta,
+            tag: bid.tag,
+            from: bid.pickupLocation,
+            to: bid.destinationLocation,
+            distance: bid.distanceText ?? 'Distance: ${bid.distanceKm.toStringAsFixed(0)} km',
+            price: 'NPR ${bid.offerPrice.toStringAsFixed(0)}',
+            priceLabel: bid.priceLabel,
+            primaryLabel: 'Accept Bid',
+            secondaryLabel: 'Counter Rate',
+            onAccept: () {
+              if (!isVerified) {
+                _showRestrictedActionDialog();
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Bid for "${bid.title}" accepted successfully!'),
+                    backgroundColor: const Color(0xFF10B981),
+                  ),
+                );
+              }
+            },
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildSettlementsSection(LogisticsDashboardViewModel vm) {
+    if (vm.settlements.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _C.border),
+        ),
+        child: Column(
+          children: const [
+            Icon(Icons.account_balance_wallet_outlined, size: 36, color: Color(0xFF94A3B8)),
+            SizedBox(height: 8),
+            Text(
+              'No recent settlements yet',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+                color: Color(0xFF475569),
+              ),
+            ),
+            SizedBox(height: 4),
+            Text(
+              'Completed trip payments and direct bank transfers will appear here.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: vm.settlements.map((s) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 8.0),
+          child: _SettlementTile(
+            title: s.tripTitle,
+            subtitle: s.subtitle,
+            amount: s.amountLabel,
+          ),
+        );
+      }).toList(),
+    );
+  }
 }
 
-// ---------------------------------------------------------------------------
-// Top bar (same arrangement as the farmer/buyer dashboards)
-// ---------------------------------------------------------------------------
+// Top Bar
 class _TopBar extends StatelessWidget {
   final bool isVerified;
   const _TopBar({required this.isVerified});
@@ -643,9 +943,7 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Greeting (transporter name, ONLINE pill on the right)
-// ---------------------------------------------------------------------------
+// Greeting
 class _Greeting extends StatelessWidget {
   final String name;
   const _Greeting({required this.name});
@@ -686,9 +984,7 @@ class _Greeting extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Weather card (same as the farmer/buyer dashboards)
-// ---------------------------------------------------------------------------
+// Weather card
 class _WeatherCard extends StatelessWidget {
   const _WeatherCard();
 
@@ -804,11 +1100,22 @@ class _ProfileCard extends StatelessWidget {
   final bool online;
   final ValueChanged<bool> onToggle;
   final String name;
+  final String? vehicleType;
+  final String? plateNumber;
+  final String? temperatureControl;
+  final String? baseCentre;
+  final int? deliveriesCount;
   final bool isVerified;
+
   const _ProfileCard({
     required this.online,
     required this.onToggle,
     required this.name,
+    this.vehicleType,
+    this.plateNumber,
+    this.temperatureControl,
+    this.baseCentre,
+    this.deliveriesCount,
     required this.isVerified,
   });
 
@@ -819,6 +1126,24 @@ class _ProfileCard extends StatelessWidget {
         avatarPath != null &&
         avatarPath.isNotEmpty &&
         File(avatarPath).existsSync();
+
+    final hasVehicle = vehicleType != null && vehicleType!.isNotEmpty;
+    final vehicleNameText = hasVehicle
+        ? '$vehicleType ${plateNumber != null && plateNumber!.isNotEmpty ? "• $plateNumber" : ""}'
+        : 'Vehicle Information Pending';
+
+    final vehicleSubText = (temperatureControl != null && temperatureControl!.isNotEmpty)
+        ? temperatureControl!
+        : (baseCentre != null && baseCentre!.isNotEmpty)
+            ? 'Base: $baseCentre'
+            : 'Standard Freight Transport';
+
+    final pillText = hasVehicle ? vehicleType! : 'Carrier Ready';
+
+    final hasTrips = deliveriesCount != null && deliveriesCount! > 0;
+    final ratingText = hasTrips ? '4.8' : '0.0';
+    final tripsText = hasTrips ? '$deliveriesCount Trips Done' : '0 Trips Done';
+
     return _Card(
       child: Column(
         children: [
@@ -869,22 +1194,22 @@ class _ProfileCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Row(
                       children: [
-                        Icon(Icons.star, size: 14, color: _C.orange),
+                        const Icon(Icons.star, size: 14, color: _C.orange),
                         const SizedBox(width: 2),
-                        const Text(
-                          '4.8',
-                          style: TextStyle(
+                        Text(
+                          ratingText,
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Flexible(
+                        Flexible(
                           child: Text(
-                            '256 Trips Done',
+                            tripsText,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 12, color: _C.muted),
+                            style: const TextStyle(fontSize: 12, color: _C.muted),
                           ),
                         ),
                       ],
@@ -905,30 +1230,30 @@ class _ProfileCard extends StatelessWidget {
               children: [
                 const Icon(Icons.local_shipping_outlined, color: _C.green),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Tata 709 LPT • 4-Ton Carrier',
+                        vehicleNameText,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       Text(
-                        'Dry Reel • Tarpaulin Wired',
+                        vehicleSubText,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11, color: _C.muted),
+                        style: const TextStyle(fontSize: 11, color: _C.muted),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 8),
-                const _Pill(text: '10-Wheeler Ready', color: _C.blue),
+                _Pill(text: pillText, color: _C.blue),
               ],
             ),
           ),
@@ -970,14 +1295,14 @@ class _ProfileCard extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
 // Stats
-// ---------------------------------------------------------------------------
 class _StatsGrid extends StatelessWidget {
-  const _StatsGrid();
+  final LogisticsDashboardViewModel vm;
+  const _StatsGrid({required this.vm});
 
   @override
   Widget build(BuildContext context) {
+    final hasDeliveries = vm.profile != null && vm.profile!.deliveriesCount > 0;
     return GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,
@@ -985,30 +1310,32 @@ class _StatsGrid extends StatelessWidget {
       mainAxisSpacing: 10,
       crossAxisSpacing: 10,
       childAspectRatio: 1.5,
-      children: const [
+      children: [
         _StatCard(
           label: 'DOCKYM WALLET',
-          value: 'NPR 28,450',
-          sub: '↑ Settlement Ready',
-          subColor: _C.green,
+          value: 'NPR ${vm.totalWalletBalance.toStringAsFixed(0)}',
+          sub: vm.totalWalletBalance > 0 ? '↑ Settlement Ready' : '0 Settlements',
+          subColor: vm.totalWalletBalance > 0 ? _C.green : _C.muted,
         ),
         _StatCard(
           label: 'ACTIVE TRIP',
-          value: '1 In-Transit',
-          sub: 'On schedule',
-          subColor: _C.muted,
+          value: '${vm.activeTripCount} In-Transit',
+          sub: vm.activeTripCount > 0 ? 'On schedule' : 'Standby',
+          subColor: vm.activeTripCount > 0 ? _C.green : _C.muted,
         ),
         _StatCard(
           label: 'FREIGHT REGION',
-          value: '8 Fair Loads',
-          sub: '+14 Earnings',
-          subColor: _C.green,
+          value: '${vm.availableLoadsCount} Fair Loads',
+          sub: vm.availableLoadsCount > 0
+              ? '+${vm.availableLoadsCount} Available'
+              : 'No Active Loads',
+          subColor: vm.availableLoadsCount > 0 ? _C.green : _C.muted,
         ),
         _StatCard(
           label: 'ON-TIME SCORE',
-          value: '99.4%',
-          sub: 'Top Tier Rating',
-          subColor: _C.green,
+          value: hasDeliveries ? '${vm.onTimeScore.toStringAsFixed(1)}%' : '0.0%',
+          sub: hasDeliveries ? 'Top Tier Rating' : 'New Transporter',
+          subColor: hasDeliveries ? _C.green : _C.muted,
         ),
       ],
     );
@@ -1065,109 +1392,6 @@ class _StatCard extends StatelessWidget {
               fontWeight: FontWeight.w700,
               color: subColor,
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ActiveMissionCard extends StatelessWidget {
-  const _ActiveMissionCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: _C.greenDark,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: const [
-                  Icon(Icons.navigation, color: Colors.white, size: 16),
-                  SizedBox(width: 6),
-                  Text(
-                    'ACTIVE MISSION • LIVE ROUTE',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Text(
-                  'TRIP #TRIP-8831',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'Gorkha Agro Hub → Kalimati Wholesale Hub',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: const [
-              Icon(Icons.location_on, color: Colors.amber, size: 14),
-              SizedBox(width: 4),
-              Text(
-                'Current: Malekhu Highway Checkpost',
-                style: TextStyle(color: Colors.white70, fontSize: 12),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: 0.65,
-              backgroundColor: Colors.white.withValues(alpha: 0.2),
-              valueColor: const AlwaysStoppedAnimation<Color>(Colors.amber),
-              minHeight: 6,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: const [
-              Text(
-                'ETA: 1 hr 45 min',
-                style: TextStyle(color: Colors.white70, fontSize: 11),
-              ),
-              Text(
-                '65% Completed',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
           ),
         ],
       ),
@@ -1585,7 +1809,7 @@ class _SectionHeader extends StatelessWidget {
             ],
           ),
         ),
-        if (trailing != null) trailing!,
+        ?trailing,
       ],
     );
   }

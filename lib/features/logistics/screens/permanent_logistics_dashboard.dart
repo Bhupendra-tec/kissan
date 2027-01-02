@@ -13,6 +13,9 @@ import '../../authentication/presentation/providers/auth_provider.dart';
 import '../models/delivery_request_model.dart';
 import '../models/logistics_settlement_model.dart';
 import '../viewmodel/logistics_dashboard_viewmodel.dart';
+import '../viewmodel/logistics_marketplace_viewmodel.dart';
+import 'logistics_request_management_screen.dart';
+import 'logistics_request_details_screen.dart';
 
 class _C {
   static const bg = Color(0xFFF8FAF9);
@@ -35,8 +38,11 @@ class TransporterDashboardPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider<LogisticsDashboardViewModel>(
-      create: (_) => LogisticsDashboardViewModel(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => LogisticsDashboardViewModel()),
+        ChangeNotifierProvider(create: (_) => LogisticsMarketplaceViewModel()),
+      ],
       child: const _TransporterDashboardView(),
     );
   }
@@ -320,9 +326,11 @@ class _TransporterDashboardViewState extends State<_TransporterDashboardView> {
     final authProvider = Provider.of<AuthProvider>(context);
     final userUid = authProvider.appUser?.uid ?? authProvider.firebaseUser?.uid;
     final vm = Provider.of<LogisticsDashboardViewModel>(context);
+    final marketplaceVm = Provider.of<LogisticsMarketplaceViewModel>(context);
 
     if (userUid != null && userUid.isNotEmpty) {
       vm.initialize(userUid);
+      marketplaceVm.initialize(userUid);
     }
 
     final isVerified = _status == KYCVerificationStatus.verified;
@@ -456,6 +464,8 @@ class _TransporterDashboardViewState extends State<_TransporterDashboardView> {
                     const SizedBox(height: 20),
                     _StatsGrid(vm: vm),
                     const SizedBox(height: 20),
+                    _buildIncomingRequestsWidget(context, marketplaceVm),
+                    const SizedBox(height: 20),
                     _buildActiveMissionSection(vm),
                     const SizedBox(height: 20),
                     _SectionHeader(
@@ -478,7 +488,7 @@ class _TransporterDashboardViewState extends State<_TransporterDashboardView> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    _buildFreightBidsSection(context, vm, isVerified),
+                    _buildFreightBidsSection(context, vm, isVerified, profileName),
                     const SizedBox(height: 20),
                     const _SectionHeader(
                       title: 'Recent Settlements',
@@ -666,6 +676,7 @@ class _TransporterDashboardViewState extends State<_TransporterDashboardView> {
     BuildContext context,
     LogisticsDashboardViewModel vm,
     bool isVerified,
+    String profileName,
   ) {
     if (vm.isBidsLoading) {
       return Container(
@@ -761,16 +772,34 @@ class _TransporterDashboardViewState extends State<_TransporterDashboardView> {
             priceLabel: bid.priceLabel,
             primaryLabel: 'Accept Bid',
             secondaryLabel: 'Counter Rate',
-            onAccept: () {
+            onAccept: () async {
               if (!isVerified) {
                 _showRestrictedActionDialog();
               } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Bid for "${bid.title}" accepted successfully!'),
-                    backgroundColor: const Color(0xFF10B981),
-                  ),
+                final marketplaceVm = Provider.of<LogisticsMarketplaceViewModel>(context, listen: false);
+                final success = await marketplaceVm.directAcceptRequest(
+                  requestId: bid.id,
+                  transporterName: profileName,
+                  agreedPrice: bid.offerPrice,
                 );
+
+                if (context.mounted) {
+                  if (success) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Bid for "${bid.title}" accepted! Assigned to mission.'),
+                        backgroundColor: const Color(0xFF10B981),
+                      ),
+                    );
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(marketplaceVm.errorMessage ?? 'Failed to accept bid.'),
+                        backgroundColor: Colors.redAccent,
+                      ),
+                    );
+                  }
+                }
               }
             },
           ),
@@ -822,6 +851,132 @@ class _TransporterDashboardViewState extends State<_TransporterDashboardView> {
           ),
         );
       }).toList(),
+    );
+  }
+
+  Widget _buildIncomingRequestsWidget(
+    BuildContext context,
+    LogisticsMarketplaceViewModel marketplaceVm,
+  ) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ChangeNotifierProvider.value(
+              value: marketplaceVm,
+              child: const LogisticsRequestManagementScreen(),
+            ),
+          ),
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _C.border),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withAlpha(8),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: _C.greenLight,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.mark_unread_chat_alt,
+                    color: _C.green,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Incoming Requests',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: _C.text,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Explore transportation requests from nearby Farmers.',
+                        style: TextStyle(fontSize: 11, color: _C.muted),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.arrow_forward_ios, size: 16, color: _C.muted),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildMetricChip(
+                  '${marketplaceVm.availableRequestsCount}',
+                  'Available',
+                  _C.green,
+                ),
+                _buildMetricChip(
+                  '${marketplaceVm.submittedOffersCount}',
+                  'My Offers',
+                  Colors.blue,
+                ),
+                _buildMetricChip(
+                  '${marketplaceVm.activeNegotiationsCount}',
+                  'Negotiations',
+                  Colors.purple,
+                ),
+                _buildMetricChip(
+                  '${marketplaceVm.confirmedDeliveriesCount}',
+                  'Confirmed',
+                  Colors.amber.shade800,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMetricChip(String count, String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Text(
+            count,
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: color),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color),
+          ),
+        ],
+      ),
     );
   }
 }

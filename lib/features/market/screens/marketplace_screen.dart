@@ -12,6 +12,7 @@
 // featured harvest scroll horizontally.
 
 import 'package:flutter/material.dart';
+import 'package:kissan/features/chat/screens/chat_list_screen.dart';
 
 import '../models/produce_model.dart';
 
@@ -75,6 +76,12 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
           cartCount: _cartCount,
           onQueryChanged: (value) => setState(() => _query = value),
           onLocationTap: () {},
+          onChatTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ChatListScreen()),
+            );
+          },
           onNotificationTap: () {},
           onCartTap: () {},
         ),
@@ -198,6 +205,7 @@ class _MarketplaceTopBar extends StatelessWidget {
     required this.onQueryChanged,
     required this.onLocationTap,
     required this.onNotificationTap,
+    required this.onChatTap,
     required this.onCartTap,
   });
 
@@ -206,6 +214,7 @@ class _MarketplaceTopBar extends StatelessWidget {
   final ValueChanged<String> onQueryChanged;
   final VoidCallback onLocationTap;
   final VoidCallback onNotificationTap;
+  final VoidCallback onChatTap;
   final VoidCallback onCartTap;
 
   @override
@@ -236,6 +245,8 @@ class _MarketplaceTopBar extends StatelessWidget {
                 ),
               ),
               const Spacer(),
+              _IconBadge(icon: Icons.chat_bubble_outline, onTap: onChatTap),
+              const SizedBox(width: 6),
               _IconBadge(
                 icon: Icons.notifications_none_rounded,
                 showDot: true,

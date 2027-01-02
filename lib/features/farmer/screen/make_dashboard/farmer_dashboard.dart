@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kissan/features/chat/screens/chat_list_screen.dart';
 import 'package:kissan/features/kyc/shared/screens/universal_kyc_screen.dart';
 import 'package:kissan/features/kyc/shared/widgets/kyc_dialog.dart';
 
@@ -226,6 +227,21 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                         ),
                         Row(
                           children: [
+                            IconButton(
+                              tooltip: 'Chats',
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const ChatListScreen(),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(
+                                Icons.chat_bubble_outline,
+                                color: Color(0xFF15963F),
+                              ),
+                            ),
                             Stack(
                               children: [
                                 IconButton(

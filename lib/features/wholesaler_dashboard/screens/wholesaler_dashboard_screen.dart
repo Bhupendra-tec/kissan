@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kissan/features/chat/screens/chat_list_screen.dart';
 
 import '../../kyc/shared/theme/kyc_theme.dart';
 import '../../kyc/shared/widgets/kyc_alert_banner.dart';
@@ -196,6 +197,16 @@ class _WholesalerDashboardScreenState extends State<WholesalerDashboardScreen> {
         backgroundColor: const Color(0xFF0F7D3A), // Kissan Green
         elevation: 0,
         actions: [
+          IconButton(
+            tooltip: 'Chats',
+            icon: const Icon(Icons.chat_bubble_outline, color: Colors.white),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ChatListScreen()),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.notifications_active, color: Colors.white),
             onPressed: () {},

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:kissan/features/chat/screens/chat_list_screen.dart';
 
 import '../../../shared/state/profile_avatar_store.dart';
 import '../../kyc/shared/theme/kyc_theme.dart';
@@ -577,6 +578,19 @@ class _TopBar extends StatelessWidget {
         ),
         Row(
           children: [
+            IconButton(
+              tooltip: 'Chats',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ChatListScreen()),
+                );
+              },
+              icon: const Icon(
+                Icons.chat_bubble_outline,
+                color: Color(0xFF15963F),
+              ),
+            ),
             Stack(
               children: [
                 IconButton(

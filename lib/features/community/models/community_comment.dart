@@ -62,13 +62,19 @@ class CommunityComment {
   static CommunityComment fromFirestoreMap(Map<String, dynamic> map, String id) {
     return CommunityComment(
       id: id,
-      postId: (map['postId'] as String?) ?? '',
-      userId: (map['userId'] as String?) ?? '',
-      userName: (map['userName'] as String?) ?? '',
-      userAvatarUrl: map['userAvatarUrl'] as String?,
-      content: (map['content'] as String?) ?? '',
+      postId: _asString(map['postId']) ?? '',
+      userId: _asString(map['userId']) ?? '',
+      userName: _asString(map['userName']) ?? '',
+      userAvatarUrl: _asString(map['userAvatarUrl']),
+      content: _asString(map['content']) ?? '',
       createdAt: _parseCreatedAt(map['createdAt']),
     );
+  }
+
+  /// Coerces a Firestore field to a nullable String without throwing when
+  /// the field is missing, null, or stored as a non-string value.
+  static String? _asString(dynamic value) {
+    return value is String ? value : null;
   }
 
   static DateTime _parseCreatedAt(dynamic value) {

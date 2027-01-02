@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -42,7 +44,11 @@ const _kMonths = [
 class CommunityPostCard extends StatefulWidget {
   final CommunityPost post;
 
-  const CommunityPostCard({super.key, required this.post});
+  /// Optional override for the comment stream (used by tests/previews).
+  /// When null, the shared repository's live comment stream is used.
+  final Stream<List<CommunityComment>>? commentsStream;
+
+  const CommunityPostCard({super.key, required this.post, this.commentsStream});
 
   @override
   State<CommunityPostCard> createState() => _CommunityPostCardState();
@@ -166,7 +172,11 @@ class _CommunityPostCardState extends State<CommunityPostCard> {
       }
       if (files.isNotEmpty) {
         await SharePlus.instance.share(
-          ShareParams(files: files, text: text, subject: title.isEmpty ? null : title),
+          ShareParams(
+            files: files,
+            text: text,
+            subject: title.isEmpty ? null : title,
+          ),
         );
       } else {
         await SharePlus.instance.share(
@@ -186,7 +196,6 @@ class _CommunityPostCardState extends State<CommunityPostCard> {
     }
   }
 
-
   void _openCommentSheet() {
     showModalBottomSheet<void>(
       context: context,
@@ -198,7 +207,10 @@ class _CommunityPostCardState extends State<CommunityPostCard> {
           topRight: Radius.circular(16),
         ),
       ),
-      builder: (_) => _CommunityCommentSheet(postId: _post.id ?? ''),
+      builder: (_) => _CommunityCommentSheet(
+        postId: _post.id ?? '',
+        commentsStream: widget.commentsStream,
+      ),
     );
   }
 
@@ -453,8 +465,9 @@ class _ActionButton extends StatelessWidget {
 /// comment. Comments are stored in Firebase.
 class _CommunityCommentSheet extends StatefulWidget {
   final String postId;
+  final Stream<List<CommunityComment>>? commentsStream;
 
-  const _CommunityCommentSheet({required this.postId});
+  const _CommunityCommentSheet({required this.postId, this.commentsStream});
 
   @override
   State<_CommunityCommentSheet> createState() => _CommunityCommentSheetState();
@@ -464,36 +477,72 @@ class _CommunityCommentSheetState extends State<_CommunityCommentSheet> {
   final _contentCtrl = TextEditingController();
   bool _posting = false;
   String? _userAvatarUrl;
+  late Stream<List<CommunityComment>> _commentsStream;
 
   @override
   void initState() {
     super.initState();
+    _commentsStream = _resolveCommentsStream();
     _loadAvatar();
   }
 
+  @override
+  void didUpdateWidget(covariant _CommunityCommentSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.postId != widget.postId ||
+        oldWidget.commentsStream != widget.commentsStream) {
+      _commentsStream = _resolveCommentsStream();
+    }
+  }
+
+  Stream<List<CommunityComment>> _resolveCommentsStream() {
+    return widget.commentsStream ??
+        CommunityPostRepository.shared().streamComments(widget.postId);
+  }
+
   Future<void> _loadAvatar() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    String? uid;
+    try {
+      uid = FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      return;
+    }
     if (uid == null) return;
     try {
-      final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .get();
       final url = doc.data()?['profileImage'] as String?;
       if (mounted && url != null && url.isNotEmpty) {
         setState(() => _userAvatarUrl = url);
       }
     } catch (_) {}
-    if (mounted && _userAvatarUrl == null) {
+    if (!mounted) return;
+    if (_userAvatarUrl != null) return;
+    try {
       final photo = FirebaseAuth.instance.currentUser?.photoURL;
       if (photo != null && photo.isNotEmpty) {
         setState(() => _userAvatarUrl = photo);
       }
+    } catch (_) {}
+  }
+
+  String? get _userId {
+    try {
+      return FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {
+      return null;
     }
   }
 
-  String? get _userId => FirebaseAuth.instance.currentUser?.uid;
-
   String get _userName {
-    final name = FirebaseAuth.instance.currentUser?.displayName?.trim();
-    return (name != null && name.isNotEmpty) ? name : 'You';
+    try {
+      final name = FirebaseAuth.instance.currentUser?.displayName?.trim();
+      return (name != null && name.isNotEmpty) ? name : 'You';
+    } catch (_) {
+      return 'You';
+    }
   }
 
   String? get _userAvatar => _userAvatarUrl;
@@ -508,117 +557,160 @@ class _CommunityCommentSheetState extends State<_CommunityCommentSheet> {
     final content = _contentCtrl.text.trim();
     if (content.isEmpty || _userId == null) return;
     setState(() => _posting = true);
-    try {
-      await CommunityPostRepository.shared().addComment(
-        widget.postId,
-        _userId!,
-        _userName,
-        userAvatarUrl: _userAvatar,
-        content: content,
-      );
-      if (mounted) _contentCtrl.clear();
-    } finally {
-      if (mounted) setState(() => _posting = false);
+    final posted = await CommunityPostRepository.shared().addComment(
+      widget.postId,
+      _userId!,
+      _userName,
+      userAvatarUrl: _userAvatar,
+      content: content,
+    );
+    if (!mounted) return;
+    setState(() => _posting = false);
+    if (posted) {
+      _contentCtrl.clear();
+    } else {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Could not post comment. Please try again.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: SafeArea(
         top: false,
         child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 22),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                const Text(
-                  'Comments',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                const Spacer(),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
-                  tooltip: 'Close',
-                ),
-              ],
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 22),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  const Text(
+                    'Comments',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                    tooltip: 'Close',
+                  ),
+                ],
+              ),
             ),
-          ),
-          const Divider(height: 1, color: _kCardBorder),
-          SizedBox(
-            height: MediaQuery.of(context).size.height * 0.42,
-            child: StreamBuilder<List<CommunityComment>>(
-              stream: CommunityPostRepository.shared().streamComments(widget.postId),
-              builder: (context, snap) {
-                final comments = snap.data ?? const <CommunityComment>[];
-                if (comments.isEmpty) {
-                  return const Center(
-                    child: Text(
-                      'No comments yet',
-                      style: TextStyle(color: _kTextMuted, fontSize: 14),
-                    ),
+            const Divider(height: 1, color: _kCardBorder),
+            SizedBox(
+              height: MediaQuery.of(context).size.height * 0.42,
+              child: StreamBuilder<List<CommunityComment>>(
+                stream: _commentsStream,
+                builder: (context, snap) {
+                  if (snap.hasError) {
+                    final error = snap.error;
+                    debugPrint(
+                      'CommunityCommentSheet: postId=${widget.postId} '
+                      'error=$error',
+                    );
+                    if (error is FirebaseException) {
+                      debugPrint(
+                        'CommunityCommentSheet: firebase code=${error.code}, '
+                        'message=${error.message}',
+                      );
+                    }
+                    debugPrint(
+                      'CommunityCommentSheet: stack=${snap.stackTrace}',
+                    );
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          'Could not load comments.',
+                          style: TextStyle(color: _kTextMuted, fontSize: 14),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    );
+                  }
+                  if (!snap.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  final comments = snap.data!;
+                  if (comments.isEmpty) {
+                    return const Center(
+                      child: Text(
+                        'No comments yet',
+                        style: TextStyle(color: _kTextMuted, fontSize: 14),
+                      ),
+                    );
+                  }
+                  return ListView.builder(
+                    itemCount: comments.length,
+                    itemBuilder: (context, index) {
+                      final comment = comments[index];
+                      return _CommentTile(
+                        key: ValueKey(comment.id),
+                        comment: comment,
+                      );
+                    },
                   );
-                }
-                return ListView.builder(
-                  itemCount: comments.length,
-                  itemBuilder: (context, index) {
-                    final comment = comments[index];
-                    return _CommentTile(comment: comment);
-                  },
-                );
-              },
+                },
+              ),
             ),
-          ),
-          const Divider(height: 1, color: _kCardBorder),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-            child: Row(
-              children: [
-                _commentAvatar(_userAvatar, _userName),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _contentCtrl,
-                    enabled: !_posting,
-                    maxLines: null,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(
-                      hintText: 'Write a comment...',
-                      border: InputBorder.none,
-                      isDense: true,
+            const Divider(height: 1, color: _kCardBorder),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              child: Row(
+                children: [
+                  _commentAvatar(_userAvatar, _userName),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: _contentCtrl,
+                      enabled: !_posting,
+                      maxLines: null,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(
+                        hintText: 'Write a comment...',
+                        border: InputBorder.none,
+                        isDense: true,
+                      ),
+                      onSubmitted: (_) => _postComment(),
                     ),
-                    onSubmitted: (_) => _postComment(),
                   ),
-                ),
-                const SizedBox(width: 8),
-                InkWell(
-                  onTap: _posting ? null : _postComment,
-                  borderRadius: BorderRadius.circular(20),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: _posting
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(
-                            Icons.send_rounded,
-                            color: _kGreen,
-                            size: 20,
-                          ),
+                  const SizedBox(width: 8),
+                  InkWell(
+                    onTap: _posting ? null : _postComment,
+                    borderRadius: BorderRadius.circular(20),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: _posting
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(
+                              Icons.send_rounded,
+                              color: _kGreen,
+                              size: 20,
+                            ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
@@ -628,7 +720,7 @@ class _CommunityCommentSheetState extends State<_CommunityCommentSheet> {
 class _CommentTile extends StatelessWidget {
   final CommunityComment comment;
 
-  const _CommentTile({required this.comment});
+  const _CommentTile({super.key, required this.comment});
 
   static String _timeAgo(DateTime createdAt) {
     final diff = DateTime.now().difference(createdAt);

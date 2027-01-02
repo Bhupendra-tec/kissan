@@ -33,15 +33,15 @@ class CommunityPostRepository extends ChangeNotifier {
       CommunityPostRepository._internal();
 
   CommunityPostRepository._internal()
-      : _posts = [],
-        _mediaRepository = MediaRepositoryImpl();
+    : _posts = [],
+      _mediaRepository = MediaRepositoryImpl();
 
   /// The single shared feed used by the whole app, for every role.
   factory CommunityPostRepository.shared() => _shared;
 
   CommunityPostRepository([List<CommunityPost>? initialPosts])
-      : _posts = List<CommunityPost>.of(initialPosts ?? const []),
-        _mediaRepository = MediaRepositoryImpl();
+    : _posts = List<CommunityPost>.of(initialPosts ?? const []),
+      _mediaRepository = MediaRepositoryImpl();
 
   final List<CommunityPost> _posts;
 
@@ -138,31 +138,51 @@ class CommunityPostRepository extends ChangeNotifier {
     }
   }
 
-  /// Merges database posts into the in-memory feed: database versions
-  /// win for the same id, purely local posts (not yet saved) are kept,
-  /// and everything is ordered newest first.
+  /// Merges database posts into the in-memory feed. Firestore is
+  /// authoritative for [commentCount], so a post that exists both locally
+  /// and remotely takes the remote count while keeping the local like
+  /// count (the feed may be showing an in-flight optimistic like). Posts
+  /// that only exist locally are preserved; new remote posts are added.
+  /// The list stays ordered newest first.
   void _mergeRemote(List<CommunityPost> remotePosts) {
-    final mergedById = <String, CommunityPost>{};
-    for (final post in remotePosts) {
-      final key = post.id ?? 'remote-${post.createdAt.microsecondsSinceEpoch}';
-      mergedById[key] = post;
-    }
+    final localById = <String, CommunityPost>{};
     for (var i = 0; i < _posts.length; i++) {
       final post = _posts[i];
       final key =
           post.id ?? 'local-$i-${post.createdAt.microsecondsSinceEpoch}';
-      mergedById.putIfAbsent(key, () => post);
+      localById[key] = post;
     }
 
-    final merged = mergedById.values.toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final merged = <CommunityPost>[];
+    final seen = <String>{};
+    for (final remote in remotePosts) {
+      final key =
+          remote.id ?? 'remote-${remote.createdAt.microsecondsSinceEpoch}';
+      seen.add(key);
+      final local = localById[key];
+      merged.add(
+        local == null
+            ? remote
+            : local.copyWith(commentCount: remote.commentCount),
+      );
+    }
+    for (var i = 0; i < _posts.length; i++) {
+      final local = _posts[i];
+      final key =
+          local.id ?? 'local-$i-${local.createdAt.microsecondsSinceEpoch}';
+      if (!seen.contains(key)) merged.add(local);
+    }
+    merged.sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
     final unchanged =
         merged.length == _posts.length &&
-        List<bool>.generate(
-          merged.length,
-          (i) => merged[i].id == _posts[i].id,
-        ).every((same) => same);
+        List.generate(merged.length, (i) {
+          final mergedPost = merged[i];
+          final localPost = _posts[i];
+          return mergedPost.id == localPost.id &&
+              mergedPost.commentCount == localPost.commentCount &&
+              mergedPost.likeCount == localPost.likeCount;
+        }).every((same) => same);
     if (unchanged) return;
 
     _posts
@@ -170,6 +190,12 @@ class CommunityPostRepository extends ChangeNotifier {
       ..addAll(merged);
     notifyListeners();
   }
+
+  /// Applies a remote snapshot to the in-memory feed. Exposed for tests
+  /// that simulate Firestore snapshot updates without a live connection.
+  @visibleForTesting
+  void applyRemotePosts(List<CommunityPost> remotePosts) =>
+      _mergeRemote(remotePosts);
 
   /// Saves [post] to Firestore. Photos are uploaded to Cloudinary and the
   /// resulting secure URLs are stored on the document. Each photo is
@@ -209,9 +235,7 @@ class CommunityPostRepository extends ChangeNotifier {
         } catch (e) {
           // Partial failure: keep previously uploaded photos and continue
           // with the remaining ones. Log but do not abort the whole post.
-          debugPrint(
-            'CommunityPostRepository: photo $i upload failed: $e',
-          );
+          debugPrint('CommunityPostRepository: photo $i upload failed: $e');
         } finally {
           // Always remove the temporary file after each upload attempt.
           await tempFile?.delete();
@@ -281,7 +305,8 @@ class CommunityPostRepository extends ChangeNotifier {
       });
       if (updatedCount != null) {
         _updateLocalLikeCount(postId, updatedCount!);
-      }    } catch (_) {
+      }
+    } catch (_) {
       // Best effort; local UI still updates.
     }
   }
@@ -299,7 +324,11 @@ class CommunityPostRepository extends ChangeNotifier {
   Future<bool> isLiked(String postId, String userId) async {
     if (!_firebaseReady || postId.isEmpty || userId.isEmpty) return false;
     try {
-      final doc = await _collection.doc(postId).collection('likes').doc(userId).get();
+      final doc = await _collection
+          .doc(postId)
+          .collection('likes')
+          .doc(userId)
+          .get();
       return doc.exists;
     } catch (_) {
       return false;
@@ -309,27 +338,54 @@ class CommunityPostRepository extends ChangeNotifier {
   /// A live stream of comments for [postId], newest first.
   Stream<List<CommunityComment>> streamComments(String postId) {
     if (!_firebaseReady) {
+      debugPrint('streamComments: firebase not ready, postId=$postId -> empty');
       return const Stream.empty();
     }
+    debugPrint('streamComments: firebaseReady, postId=$postId');
     return _collection
         .doc(postId)
         .collection('comments')
         .orderBy('createdAt', descending: true)
         .snapshots()
-        .map(
-          (snapshot) => snapshot.docs
-              .map(
-                (doc) => CommunityComment.fromFirestoreMap(doc.data(), doc.id),
-              )
-              .toList(),
-        );
+        .map((snapshot) {
+          debugPrint(
+            'streamComments: postId=$postId, docs=${snapshot.docs.length}',
+          );
+          final comments = <CommunityComment>[];
+          for (final doc in snapshot.docs) {
+            try {
+              comments.add(
+                CommunityComment.fromFirestoreMap(doc.data(), doc.id),
+              );
+            } catch (e, s) {
+              debugPrint(
+                '[COMMENT_DEBUG] postId=$postId stream parse failed '
+                'docId=${doc.id} error=$e',
+              );
+              debugPrint('[COMMENT_DEBUG] postId=$postId stack=$s');
+              debugPrint(
+                '[COMMENT_DEBUG] postId=$postId docData=${doc.data()}',
+              );
+              // Skip the malformed document instead of failing the whole stream.
+            }
+          }
+          debugPrint(
+            '[COMMENT_DEBUG] postId=$postId snapshot docs=${snapshot.docs.length} '
+            'parsed=${comments.length}',
+          );
+          return comments;
+        });
   }
 
   /// Adds [content] as a comment on [postId] by [userId], persisted in a
   /// single Firestore transaction that also increments the post's
-  /// [commentCount]. Updates the in-memory post and notifies listeners so
-  /// the feed reflects the new count. No-op when Firebase is unavailable.
-  Future<void> addComment(
+  /// [commentCount]. On success the in-memory post is set to the new
+  /// count (assigning, not incrementing, so a concurrent snapshot that
+  /// already applied the same change cannot double-count) and listeners
+  /// are notified. Returns false when Firebase is unavailable, the post
+  /// does not exist, or the transaction fails; the local count is left
+  /// unchanged in that case.
+  Future<bool> addComment(
     String postId,
     String userId,
     String userName, {
@@ -340,8 +396,9 @@ class CommunityPostRepository extends ChangeNotifier {
         postId.isEmpty ||
         userId.isEmpty ||
         content.trim().isEmpty) {
-      return;
+      return false;
     }
+    int? newCount;
     try {
       final postRef = _collection.doc(postId);
       final commentRef = postRef.collection('comments').doc();
@@ -349,6 +406,7 @@ class CommunityPostRepository extends ChangeNotifier {
         final snap = await tx.get(postRef);
         if (!snap.exists) return;
         final current = (snap.data()?['commentCount'] as num?)?.toInt() ?? 0;
+        newCount = current + 1;
         tx.set(
           commentRef,
           CommunityComment(
@@ -361,20 +419,29 @@ class CommunityPostRepository extends ChangeNotifier {
             createdAt: DateTime.now(),
           ).toFirestoreMap(),
         );
-        tx.update(postRef, {'commentCount': current + 1});
+        tx.update(postRef, {'commentCount': newCount!});
       });
-      _incrementLocalCommentCount(postId);
+      if (newCount != null) _setLocalCommentCount(postId, newCount!);
+      return newCount != null;
     } catch (_) {
-      // Best effort; local UI still updates optimistically.
+      return false;
     }
   }
 
-  /// Increments the in-memory post's [commentCount] for [postId] and
-  /// notifies listeners so the feed reflects the change spontaneously.
-  void _incrementLocalCommentCount(String postId) {
+  /// Sets the in-memory post's [commentCount] to [count] and notifies
+  /// listeners so the feed reflects the change spontaneously.
+  void _setLocalCommentCount(String postId, int count) {
     final index = _posts.indexWhere((p) => p.id == postId);
     if (index == -1) return;
-    _posts[index] = _posts[index].copyWith(commentCount: _posts[index].commentCount + 1);
+    final post = _posts[index];
+    if (post.commentCount == count) return;
+    _posts[index] = post.copyWith(commentCount: count);
     notifyListeners();
   }
+
+  /// Assigns the local comment count directly. Exposed for tests that
+  /// verify the idempotent assignment without a live Firestore connection.
+  @visibleForTesting
+  void setLocalCommentCountForTesting(String postId, int count) =>
+      _setLocalCommentCount(postId, count);
 }

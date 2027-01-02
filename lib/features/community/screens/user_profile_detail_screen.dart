@@ -39,11 +39,23 @@ class UserProfileDetailScreen extends StatefulWidget {
 
 class _UserProfileDetailScreenState extends State<UserProfileDetailScreen> {
   late Future<Map<String, dynamic>?> _future;
+  final CommunityPostRepository _repository = CommunityPostRepository.shared();
 
   @override
   void initState() {
     super.initState();
     _future = _fetch();
+    _repository.addListener(_onRepositoryChanged);
+  }
+
+  void _onRepositoryChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _repository.removeListener(_onRepositoryChanged);
+    super.dispose();
   }
 
   Future<Map<String, dynamic>?> _fetch() async {

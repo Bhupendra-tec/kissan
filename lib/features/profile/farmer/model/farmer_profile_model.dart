@@ -85,9 +85,9 @@ class FarmerProfileModel {
       farmingExperience: map['farmingExperience'] ?? map['experience'] ?? '',
       primaryCrops: map['primaryCrops'] ?? map['crops'] ?? '',
       soilHealthCardStatus: map['soilHealthCardStatus'] ?? '',
-      cropsCount: map['cropsCount'] ?? 12,
-      followersCount: map['followersCount'] ?? 248,
-      transactionsCount: map['transactionsCount'] ?? 36,
+      cropsCount: map['cropsCount'] ?? 0,
+      followersCount: map['followersCount'] ?? 0,
+      transactionsCount: map['transactionsCount'] ?? 0,
       createdAt: (map['createdAt'] as Timestamp?)?.toDate(),
     );
   }

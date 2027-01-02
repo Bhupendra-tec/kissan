@@ -27,12 +27,23 @@ dev_dependencies:
     sdk: flutter
 
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+# Android launcher icon configuration
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/images/kissan.jpeg"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/images/kissan.jpeg"
+  min_sdk_android: 21
 
 flutter:
   uses-material-design: true
 
   # Kissan application images
   assets:
+    - assets/images/kissan.jpeg
     - assets/images/kissan_logo.png
     - assets/images/welcome_background.jpg
     - assets/fvl_images/fruits/

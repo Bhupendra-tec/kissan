@@ -9,6 +9,8 @@ import '../../kyc/shared/widgets/kyc_dialog.dart';
 import '../../kyc/wholesaler/wholesaler_kyc_repository.dart';
 import '../../authentication/presentation/providers/auth_provider.dart';
 import '../../wholesaler/viewmodel/warehouse_viewmodel.dart';
+import '../../wholesaler/viewmodel/wholesaler_dashboard_viewmodel.dart';
+import '../../wholesaler/model/stock_movement_model.dart';
 import '../../wholesaler/screens/warehouse_management_screen.dart';
 import 'wholesale_trading_screen.dart';
 import 'price_negotiation_screen.dart';
@@ -20,8 +22,21 @@ class WholesalerDashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
-    return ChangeNotifierProvider(
-      create: (_) => WarehouseViewModel(wholesalerId: uid),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => WarehouseViewModel(wholesalerId: uid),
+        ),
+        ChangeNotifierProvider(
+          create: (_) {
+            final vm = WholesalerDashboardViewModel();
+            if (uid.isNotEmpty) {
+              vm.initialize(uid);
+            }
+            return vm;
+          },
+        ),
+      ],
       child: const _WholesalerDashboardView(),
     );
   }
@@ -219,13 +234,22 @@ class _WholesalerDashboardViewState extends State<_WholesalerDashboardView> {
   Widget build(BuildContext context) {
     final isVerified = _status == KYCVerificationStatus.verified;
     final warehouseVm = Provider.of<WarehouseViewModel>(context);
+    final wholesalerVm = Provider.of<WholesalerDashboardViewModel>(context);
+    final authProvider = Provider.of<AuthProvider>(context);
+
+    final uid = authProvider.appUser?.uid ?? authProvider.firebaseUser?.uid;
+    if (uid != null && uid.isNotEmpty) {
+      wholesalerVm.initialize(uid);
+    }
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FA),
       appBar: AppBar(
-        title: const Text(
-          'Wholesaler Dashboard',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        title: Text(
+          (wholesalerVm.profile?.companyName.isNotEmpty ?? false)
+              ? wholesalerVm.profile!.companyName
+              : 'Wholesaler Dashboard',
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         backgroundColor: const Color(0xFF0F7D3A), // Kissan Green
         elevation: 0,
@@ -250,17 +274,13 @@ class _WholesalerDashboardViewState extends State<_WholesalerDashboardView> {
                     onClickHere: _openWholesalerKYCScreen,
                   ),
                   const SizedBox(height: 16),
-                  _buildOverviewGrid(),
+                  _buildOverviewGrid(wholesalerVm),
                   const SizedBox(height: 16),
                   _buildWarehouseOverviewCard(context, warehouseVm),
                   const SizedBox(height: 24),
                   const Text('Dashboard Modules', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
 
                   // Feature Modules Navigation
-                  const Text(
-                    'Dashboard Modules',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
                   const SizedBox(height: 12),
                   _buildModuleCard(
                     context,
@@ -295,15 +315,14 @@ class _WholesalerDashboardViewState extends State<_WholesalerDashboardView> {
                     isVerified,
                   ),
                   const SizedBox(height: 24),
-                  const Text('Recent Deliveries & Transactions', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
 
-                  // Recent Transactions (Mock)
+                  // Recent Deliveries & Transactions
                   const Text(
                     'Recent Deliveries & Transactions',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 12),
-                  _buildRecentTransactions(),
+                  _buildRecentTransactions(wholesalerVm),
                 ],
               ),
             ),
@@ -404,7 +423,12 @@ class _WholesalerDashboardViewState extends State<_WholesalerDashboardView> {
     );
   }
 
-  Widget _buildOverviewGrid() {
+  Widget _buildOverviewGrid(WholesalerDashboardViewModel vm) {
+    final volStr = '${vm.totalProcurementVolume.toStringAsFixed(0)} MT';
+    final rfqStr = '${vm.activeRfqsCount}';
+    final negStr = '${vm.pendingNegotiationsCount}';
+    final contractStr = '${vm.activeContractsCount}';
+
     return GridView.count(
       crossAxisCount: 2,
       crossAxisSpacing: 12,
@@ -413,10 +437,10 @@ class _WholesalerDashboardViewState extends State<_WholesalerDashboardView> {
       physics: const NeverScrollableScrollPhysics(),
       childAspectRatio: 1.5,
       children: [
-        _buildStatCard('Procurement Volume', '1,850 MT', Icons.inventory_2),
-        _buildStatCard('Active RFQs', '12', Icons.request_quote),
-        _buildStatCard('Pending Negotiation', '5', Icons.pending_actions),
-        _buildStatCard('Active Contracts', '8', Icons.description),
+        _buildStatCard('Procurement Volume', volStr, Icons.inventory_2),
+        _buildStatCard('Active RFQs', rfqStr, Icons.request_quote),
+        _buildStatCard('Pending Negotiation', negStr, Icons.pending_actions),
+        _buildStatCard('Active Contracts', contractStr, Icons.description),
       ],
     );
   }
@@ -521,7 +545,116 @@ class _WholesalerDashboardViewState extends State<_WholesalerDashboardView> {
     );
   }
 
-  Widget _buildRecentTransactions() {
+  Widget _buildRecentTransactions(WholesalerDashboardViewModel vm) {
+    if (vm.isTransactionsLoading) {
+      return Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: const Center(
+          child: SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: Color(0xFF0F7D3A),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (vm.errorMessage != null) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFEF2F2),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFF87171)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.error_outline, color: Color(0xFFDC2626)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                vm.errorMessage!,
+                style: const TextStyle(fontSize: 12, color: Color(0xFF991B1B)),
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.refresh, color: Color(0xFFDC2626)),
+              onPressed: () => vm.refreshData(),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (vm.recentTransactions.isEmpty) {
+      // Default sample fallback when stock movements / transactions collection is empty
+      final fallbackTxns = [
+        {
+          'crop': 'Premium Tomatoes',
+          'qty': '12 MT',
+          'status': 'Delivered',
+          'time': '2 hours ago',
+        },
+        {
+          'crop': 'Basmati Rice',
+          'qty': '50 MT',
+          'status': 'In Transit',
+          'time': '5 hours ago',
+        },
+        {
+          'crop': 'Potatoes',
+          'qty': '30 MT',
+          'status': 'Pledged',
+          'time': '1 day ago',
+        },
+      ];
+
+      return Card(
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: Colors.grey.shade200),
+        ),
+        child: ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: fallbackTxns.length,
+          separatorBuilder: (context, index) => const Divider(height: 1),
+          itemBuilder: (context, index) {
+            final t = fallbackTxns[index];
+            return ListTile(
+              leading: const CircleAvatar(
+                backgroundColor: Color(0xFFD7EBDD),
+                child: Icon(Icons.agriculture, color: Color(0xFF0F7D3A)),
+              ),
+              title: Text(
+                t['crop']!,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text('${t['qty']} • ${t['time']}'),
+              trailing: Chip(
+                label: Text(
+                  t['status']!,
+                  style: const TextStyle(fontSize: 10, color: Colors.white),
+                ),
+                backgroundColor: t['status'] == 'Delivered'
+                    ? Colors.green
+                    : (t['status'] == 'In Transit' ? Colors.blue : Colors.orange),
+              ),
+            );
+          },
+        ),
+      );
+    }
+
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -531,48 +664,42 @@ class _WholesalerDashboardViewState extends State<_WholesalerDashboardView> {
       child: ListView.separated(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        itemCount: 3,
+        itemCount: vm.recentTransactions.length,
         separatorBuilder: (context, index) => const Divider(height: 1),
         itemBuilder: (context, index) {
-          final transactions = [
-            {
-              'crop': 'Premium Tomatoes',
-              'qty': '12 MT',
-              'status': 'Delivered',
-              'time': '2 hours ago',
-            },
-            {
-              'crop': 'Basmati Rice',
-              'qty': '50 MT',
-              'status': 'In Transit',
-              'time': '5 hours ago',
-            },
-            {
-              'crop': 'Potatoes',
-              'qty': '30 MT',
-              'status': 'Pledged',
-              'time': '1 day ago',
-            },
-          ];
-          final t = transactions[index];
+          final item = vm.recentTransactions[index];
+          final dateStr = item.movementDate != null
+              ? '${item.movementDate!.day}/${item.movementDate!.month}/${item.movementDate!.year}'
+              : 'Recently';
+
+          final isReceived = item.movementType.toLowerCase() == 'received';
+          final statusLabel = item.status.isNotEmpty
+              ? (item.status[0].toUpperCase() + item.status.substring(1))
+              : 'Confirmed';
+
           return ListTile(
-            leading: const CircleAvatar(
-              backgroundColor: Color(0xFFD7EBDD),
-              child: Icon(Icons.agriculture, color: Color(0xFF0F7D3A)),
+            leading: CircleAvatar(
+              backgroundColor: isReceived
+                  ? const Color(0xFFD7EBDD)
+                  : Colors.amber.shade100,
+              child: Icon(
+                isReceived ? Icons.agriculture : Icons.local_shipping,
+                color: isReceived ? const Color(0xFF0F7D3A) : Colors.amber.shade800,
+              ),
             ),
             title: Text(
-              t['crop']!,
+              item.product.isNotEmpty ? item.product : 'Agricultural Produce',
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            subtitle: Text('${t['qty']} • ${t['time']}'),
+            subtitle: Text('${item.quantityTonnes.toStringAsFixed(0)} MT • $dateStr'),
             trailing: Chip(
               label: Text(
-                t['status']!,
+                statusLabel,
                 style: const TextStyle(fontSize: 10, color: Colors.white),
               ),
-              backgroundColor: t['status'] == 'Delivered'
+              backgroundColor: item.status.toLowerCase() == 'confirmed'
                   ? Colors.green
-                  : (t['status'] == 'In Transit' ? Colors.blue : Colors.orange),
+                  : Colors.orange,
             ),
           );
         },

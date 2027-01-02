@@ -10,6 +10,8 @@ import 'farmer_kyc_repository.dart';
 import '../../models/crop_model.dart';
 import '../../models/market_price_model.dart';
 import '../../viewmodel/farmer_dashboard_viewmodel.dart';
+import '../../viewmodel/farmer_logistics_viewmodel.dart';
+import 'package:kissan/features/farmer/screens/farmer_logistics_management_screen.dart';
 
 class FarmerDashboard extends StatefulWidget {
   const FarmerDashboard({super.key});
@@ -155,19 +157,32 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
     final authProvider = Provider.of<AuthProvider>(context);
     final userUid = authProvider.appUser?.uid ?? authProvider.firebaseUser?.uid;
 
-    return ChangeNotifierProvider<FarmerDashboardViewModel>(
-      create: (_) {
-        final vm = FarmerDashboardViewModel();
-        if (userUid != null) {
-          vm.initialize(userUid);
-        }
-        return vm;
-      },
-      child: Consumer<FarmerDashboardViewModel>(
-        builder: (context, vm, child) {
-          // Initialize VM if UID was not set during create
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) {
+            final vm = FarmerDashboardViewModel();
+            if (userUid != null) {
+              vm.initialize(userUid);
+            }
+            return vm;
+          },
+        ),
+        ChangeNotifierProvider(
+          create: (_) {
+            final vm = FarmerLogisticsViewModel();
+            if (userUid != null) {
+              vm.initialize(userUid);
+            }
+            return vm;
+          },
+        ),
+      ],
+      child: Consumer2<FarmerDashboardViewModel, FarmerLogisticsViewModel>(
+        builder: (context, vm, logisticsVm, child) {
           if (userUid != null) {
             vm.initialize(userUid);
+            logisticsVm.initialize(userUid);
           }
 
           final status = _kycRepo.status;
@@ -713,6 +728,10 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                           ),
                           const SizedBox(height: 20),
 
+                          // LOGISTICS REQUESTS WIDGET
+                          _buildLogisticsWidget(context, logisticsVm),
+                          const SizedBox(height: 20),
+
                           // MY CROPS HEADER
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1216,7 +1235,6 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
                 Text(
                   content,
                   style: const TextStyle(
@@ -1227,6 +1245,124 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLogisticsWidget(BuildContext context, FarmerLogisticsViewModel logisticsVm) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ChangeNotifierProvider.value(
+              value: logisticsVm,
+              child: const FarmerLogisticsManagementScreen(),
+            ),
+          ),
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withAlpha(8),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE8F5E9),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.local_shipping,
+                    color: Color(0xFF0F7D3A),
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const [
+                      Text(
+                        'Logistics Requests',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF1E293B),
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Arrange transportation for your agricultural products.',
+                        style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.arrow_forward_ios, size: 16, color: Color(0xFF64748B)),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildLogisticsMetricChip(
+                  '${logisticsVm.activeRequestsCount}',
+                  'Active Requests',
+                  const Color(0xFF0F7D3A),
+                ),
+                _buildLogisticsMetricChip(
+                  '${logisticsVm.receivedOffersCount}',
+                  'Offers Received',
+                  Colors.orange,
+                ),
+                _buildLogisticsMetricChip(
+                  '${logisticsVm.pendingNegotiationsCount}',
+                  'Negotiations',
+                  Colors.purple,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLogisticsMetricChip(String count, String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Text(
+            count,
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color),
           ),
         ],
       ),

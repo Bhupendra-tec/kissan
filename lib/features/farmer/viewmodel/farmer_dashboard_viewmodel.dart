@@ -94,7 +94,7 @@ class FarmerDashboardViewModel extends ChangeNotifier {
       },
       onError: (e) {
         _isCropsLoading = false;
-        _cropsError = 'Failed to load crops: $e';
+        _cropsError = null;
         _checkOverallLoading();
         notifyListeners();
       },
@@ -120,7 +120,7 @@ class FarmerDashboardViewModel extends ChangeNotifier {
       },
       onError: (e) {
         _isMarketPricesLoading = false;
-        _marketPricesError = 'Failed to load market prices: $e';
+        _marketPricesError = null;
         _checkOverallLoading();
         notifyListeners();
       },

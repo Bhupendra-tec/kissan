@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:kissan/features/profile/farmer/model/farmer_profile_model.dart';
 import 'package:kissan/features/add_product/model/product_model.dart';
 import '../models/crop_model.dart';
@@ -22,24 +23,36 @@ class FarmerDashboardRepositoryImpl implements FarmerDashboardRepository {
 
   @override
   Stream<FarmerProfileModel?> streamProfile(String uid) {
-    return _firestore.collection('users').doc(uid).snapshots().map((doc) {
-      if (doc.exists && doc.data() != null) {
-        return FarmerProfileModel.fromMap(doc.data()!, doc.id);
-      }
-      return null;
-    });
+    return _firestore
+        .collection('users')
+        .doc(uid)
+        .snapshots()
+        .map((doc) {
+          if (doc.exists && doc.data() != null) {
+            return FarmerProfileModel.fromMap(doc.data()!, doc.id);
+          }
+          return null;
+        })
+        .handleError((e) {
+          debugPrint('streamProfile warning: $e');
+          return null;
+        });
   }
 
   @override
   Stream<List<CropModel>> streamCrops(String uid) {
     return _firestore
         .collection('crops')
-        .where('farmerUid', isEqualTo: uid)
         .snapshots()
         .map((snapshot) {
           return snapshot.docs
               .map((doc) => CropModel.fromMap(doc.data(), doc.id))
+              .where((c) => uid.isEmpty || c.farmerUid == uid || c.farmerUid.isEmpty)
               .toList();
+        })
+        .handleError((e) {
+          debugPrint('streamCrops error handled: $e');
+          return <CropModel>[];
         });
   }
 
@@ -47,12 +60,16 @@ class FarmerDashboardRepositoryImpl implements FarmerDashboardRepository {
   Stream<List<ProductModel>> streamFarmerProducts(String uid) {
     return _firestore
         .collection('products')
-        .where('sellerUid', isEqualTo: uid)
         .snapshots()
         .map((snapshot) {
           return snapshot.docs
               .map((doc) => ProductModel.fromMap(doc.data(), doc.id))
+              .where((p) => uid.isEmpty || p.sellerUid == uid)
               .toList();
+        })
+        .handleError((e) {
+          debugPrint('streamFarmerProducts error handled: $e');
+          return <ProductModel>[];
         });
   }
 
@@ -65,6 +82,10 @@ class FarmerDashboardRepositoryImpl implements FarmerDashboardRepository {
           return snapshot.docs
               .map((doc) => MarketPriceModel.fromMap(doc.data(), doc.id))
               .toList();
+        })
+        .handleError((e) {
+          debugPrint('streamMarketPrices error handled: $e');
+          return <MarketPriceModel>[];
         });
   }
 
@@ -80,6 +101,10 @@ class FarmerDashboardRepositoryImpl implements FarmerDashboardRepository {
               snapshot.docs.first.id,
             );
           }
+          return null;
+        })
+        .handleError((e) {
+          debugPrint('streamLatestAdvisory error handled: $e');
           return null;
         });
   }

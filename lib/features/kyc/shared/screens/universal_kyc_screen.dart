@@ -188,7 +188,7 @@ class _UniversalKycScreenState extends State<UniversalKycScreen> {
         'role': role.name,
       };
 
-      // Save KYC metadata and update Firestore status.
+      // Submit KYC metadata and documents to the backend.
       await _storageService.submitKycData(
         userId: uid,
         fullName: fullName,
@@ -198,20 +198,14 @@ class _UniversalKycScreenState extends State<UniversalKycScreen> {
         uploadedDocuments: uploadedDocs,
       );
 
-      if (mounted) {
-        await Provider.of<AuthProvider>(context, listen: false).reloadUser();
+      // Submission succeeded. Navigation and user refresh are
+      // separate operations and must not turn success into failure.
+      if (!mounted) return;
 
-        if (!mounted) return;
+      Navigator.of(context)
+          .pop<KYCVerificationStatus?>(KYCVerificationStatus.submitted);
 
-        Navigator.pop(context, KYCVerificationStatus.submitted);
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('KYC Submitted successfully!'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
+      // The previous screen can refresh the user status separately.
     } catch (e) {
       if (mounted) {
         setState(() {
